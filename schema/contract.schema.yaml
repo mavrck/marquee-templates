@@ -1,0 +1,35 @@
+# The shape of templates/<key>/v<version>/contract.yaml.
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Template contract
+type: object
+additionalProperties: false
+required: [schema, key, version, name, description, use, settings, content]
+properties:
+  schema: { const: 1 }
+  key:
+    description: family.variant, or a single word for templates that only interrupt
+    type: string
+    pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$'
+  version: { type: integer, minimum: 1 }
+  name: { type: string, maxLength: 40 }
+  description: { type: string }
+  use:
+    description: playlist templates are slides; interruption templates draw interruptions
+    enum: [playlist, interruption]
+  settings:
+    description: Every setting a slide stores. device:true ones are sent in the playlist.
+    type: object
+    propertyNames: { pattern: '^[a-z][a-z0-9_]*$' }
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      required: [device, default, schema]
+      properties:
+        device: { type: boolean }
+        default: {}
+        schema: { type: object }
+  content:
+    description: JSON Schema (2020-12) for the view's content attribute
+    type: object
+  $defs:
+    type: object

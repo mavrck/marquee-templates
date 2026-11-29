@@ -1,0 +1,55 @@
+schema: 1
+key: clock.cities
+version: 1
+name: City clocks
+description: The current time in one to four cities, as analog or digital clocks.
+use: playlist
+
+settings:
+  cities:
+    device: false
+    default: []
+    schema:
+      type: array
+      minItems: 1
+      maxItems: 4
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, timezone]
+        properties:
+          name: { type: string, maxLength: 12 }
+          timezone: { type: string, description: IANA time zone }
+  style:
+    device: true
+    default: digital
+    schema: { type: string, enum: [digital, analog], x-fallback: digital }
+
+content:
+  description: The device keeps the clocks ticking from its own clock; no times are sent.
+  type: object
+  additionalProperties: false
+  required: [cities]
+  properties:
+    cities:
+      description: In the order the slide lists them.
+      type: array
+      minItems: 1
+      maxItems: 4
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, timezone, timezone_posix, utc_offset_s]
+        properties:
+          name: { $ref: '#/$defs/DisplayText', maxLength: 12 }
+          timezone:
+            description: IANA time zone.
+            type: string
+            x-capacity: 48
+          timezone_posix:
+            description: The same zone as a POSIX TZ string, with its daylight saving rules.
+            type: [string, 'null']
+            x-capacity: 64
+          utc_offset_s:
+            description: Seconds ahead of UTC when the view was generated. Doesn't follow a daylight saving change mid-showing.
+            type: integer

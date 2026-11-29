@@ -1,0 +1,9 @@
+{
+  "location": { "name": "CINCINNATI" },
+  "units": { "temp": "F" },
+  "days": [
+    { "date": "2026-11-27", "label": "TODAY", "is_today": true, "condition": "rain", "high": 48, "low": 35, "precip_chance": 80 },
+    { "date": "2026-11-28", "label": "SAT", "is_today": false, "condition": "clear", "high": 52, "low": 38, "precip_chance": 5 },
+    { "date": "2026-11-29", "label": "SUN", "is_today": false, "condition": "partly_cloudy", "high": 45, "low": 30, "precip_chance": 20 }
+  ]
+}

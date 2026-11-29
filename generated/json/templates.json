@@ -1,0 +1,2744 @@
+{
+  "schema": 1,
+  "templates": {
+    "alert@1": {
+      "key": "alert",
+      "version": 1,
+      "name": "Alert",
+      "description": "What an interruption shows, a title and an optional message in a strong color.",
+      "use": "interruption",
+      "defaults": {},
+      "device_settings": [],
+      "settings_schema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      },
+      "content_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "message",
+          "level",
+          "color"
+        ],
+        "properties": {
+          "title": {
+            "$ref": "#/$defs/DisplayText",
+            "maxLength": 32
+          },
+          "message": {
+            "description": "Longer text, scrolled if it doesn't fit. Null when there's only a title.",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level": {
+            "description": "How serious it is.",
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "danger"
+            ],
+            "x-fallback": "info"
+          },
+          "color": {
+            "description": "The level's color, for firmware that doesn't map levels itself.",
+            "$ref": "#/$defs/Color"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      }
+    },
+    "clock.cities@1": {
+      "key": "clock.cities",
+      "version": 1,
+      "name": "City clocks",
+      "description": "The current time in one to four cities, as analog or digital clocks.",
+      "use": "playlist",
+      "defaults": {
+        "cities": [],
+        "style": "digital"
+      },
+      "device_settings": [
+        "style"
+      ],
+      "settings_schema": {
+        "type": "object",
+        "properties": {
+          "cities": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "timezone"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                "timezone": {
+                  "type": "string",
+                  "description": "IANA time zone"
+                }
+              }
+            }
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "digital",
+              "analog"
+            ],
+            "x-fallback": "digital"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      },
+      "content_schema": {
+        "description": "The device keeps the clocks ticking from its own clock; no times are sent.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cities"
+        ],
+        "properties": {
+          "cities": {
+            "description": "In the order the slide lists them.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "timezone",
+                "timezone_posix",
+                "utc_offset_s"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "#/$defs/DisplayText",
+                  "maxLength": 12
+                },
+                "timezone": {
+                  "description": "IANA time zone.",
+                  "type": "string",
+                  "x-capacity": 48
+                },
+                "timezone_posix": {
+                  "description": "The same zone as a POSIX TZ string, with its daylight saving rules.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "x-capacity": 64
+                },
+                "utc_offset_s": {
+                  "description": "Seconds ahead of UTC when the view was generated. Doesn't follow a daylight saving change mid-showing.",
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      }
+    },
+    "message.scroll@1": {
+      "key": "message.scroll",
+      "version": 1,
+      "name": "Scrolling message",
+      "description": "Your own text scrolling across the display, with an optional title above it.",
+      "use": "playlist",
+      "defaults": {
+        "title": null,
+        "text": "",
+        "text_color": "#FFFFFF",
+        "title_color": "#FFAA28",
+        "speed_px_s": 40
+      },
+      "device_settings": [
+        "text_color",
+        "title_color",
+        "speed_px_s"
+      ],
+      "settings_schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "text_color": {
+            "$ref": "#/$defs/Color"
+          },
+          "title_color": {
+            "$ref": "#/$defs/Color"
+          },
+          "speed_px_s": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 120
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      },
+      "content_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "text"
+        ],
+        "properties": {
+          "title": {
+            "description": "Shown above the scrolling text; null for none.",
+            "oneOf": [
+              {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "description": "Scrolls right to left for the whole item duration, repeating.",
+            "$ref": "#/$defs/DisplayText",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      }
+    },
+    "monitor.site@1": {
+      "key": "monitor.site",
+      "version": 1,
+      "name": "Website monitor",
+      "description": "Up or down and response time for up to eight websites.",
+      "use": "playlist",
+      "defaults": {
+        "sites": [],
+        "show_response_time": true
+      },
+      "device_settings": [
+        "show_response_time"
+      ],
+      "settings_schema": {
+        "type": "object",
+        "properties": {
+          "sites": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "url"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "format": "uri",
+                  "description": "http or https; distinct across the list"
+                }
+              }
+            }
+          },
+          "show_response_time": {
+            "type": "boolean"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      },
+      "content_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sites"
+        ],
+        "properties": {
+          "sites": {
+            "description": "In the order the slide lists them.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "status",
+                "response_ms"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "#/$defs/DisplayText",
+                  "maxLength": 20
+                },
+                "status": {
+                  "description": "\"unknown\" until the site is first checked.",
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "down",
+                    "unknown"
+                  ],
+                  "x-fallback": "unknown"
+                },
+                "response_ms": {
+                  "description": "How long the last check took, in milliseconds; null unless up.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      }
+    },
+    "news.headlines@1": {
+      "key": "news.headlines",
+      "version": 1,
+      "name": "News headlines",
+      "description": "Headlines from one or more news sources, each with its logo, timed by the server to fill the slot.",
+      "use": "playlist",
+      "defaults": {
+        "news_source_ids": [],
+        "max_per_source": 5,
+        "order": "by_source",
+        "timing": {
+          "mode": "reading",
+          "seconds": 15,
+          "words_per_minute": 180,
+          "base_s": 4,
+          "min_s": 8,
+          "max_s": 20
+        },
+        "rotation": "continue",
+        "max_age_h": 24,
+        "slide_ms": 700,
+        "show_position": true,
+        "show_age": true,
+        "timer_bar": true
+      },
+      "device_settings": [
+        "slide_ms",
+        "show_position",
+        "show_age",
+        "timer_bar"
+      ],
+      "settings_schema": {
+        "type": "object",
+        "properties": {
+          "news_source_ids": {
+            "description": "The owner's news sources. Ownership is checked by the API, not by this schema.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer"
+            }
+          },
+          "max_per_source": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "by_source",
+              "interleave"
+            ]
+          },
+          "timing": {
+            "description": "max_s must be at least min_s (checked by the API).",
+            "type": "object",
+            "required": [
+              "mode",
+              "seconds",
+              "words_per_minute",
+              "base_s",
+              "min_s",
+              "max_s"
+            ],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "fixed",
+                  "reading"
+                ]
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 120
+              },
+              "words_per_minute": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 600
+              },
+              "base_s": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30
+              },
+              "min_s": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
+              },
+              "max_s": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 120
+              }
+            }
+          },
+          "rotation": {
+            "type": "string",
+            "enum": [
+              "continue",
+              "restart"
+            ]
+          },
+          "max_age_h": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 720
+          },
+          "slide_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "Transition length, counted inside each headline's display_s"
+          },
+          "show_position": {
+            "type": "boolean"
+          },
+          "show_age": {
+            "type": "boolean"
+          },
+          "timer_bar": {
+            "type": "boolean"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      },
+      "content_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sources",
+          "headlines"
+        ],
+        "properties": {
+          "sources": {
+            "description": "The sources these headlines use, keyed by news source ID.",
+            "type": "object",
+            "x-capacity": 16,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "accent",
+                "logo"
+              ],
+              "properties": {
+                "name": {
+                  "$ref": "#/$defs/DisplayText",
+                  "maxLength": 24
+                },
+                "accent": {
+                  "$ref": "#/$defs/Color"
+                },
+                "logo": {
+                  "description": "40 x 40 unless the server is configured otherwise; null if the source has none.",
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/Asset"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "headlines": {
+            "description": "In display order. The display_s values add up to the item's duration_s.",
+            "type": "array",
+            "minItems": 1,
+            "x-capacity": 40,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "source",
+                "title",
+                "published_at",
+                "position",
+                "display_s"
+              ],
+              "properties": {
+                "id": {
+                  "description": "Stable per story; the first 10 characters of a SHA-1 of its guid (or link, or title).",
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{10}$",
+                  "maxLength": 10
+                },
+                "source": {
+                  "type": "string",
+                  "x-capacity": 16
+                },
+                "title": {
+                  "$ref": "#/$defs/DisplayText",
+                  "maxLength": 200
+                },
+                "published_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/UnixTime"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "position": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "index",
+                    "total"
+                  ],
+                  "properties": {
+                    "index": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                "display_s": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      }
+    },
+    "weather.forecast@1": {
+      "key": "weather.forecast",
+      "version": 1,
+      "name": "Weather forecast",
+      "description": "A five- or seven-day forecast, one column per day.",
+      "use": "playlist",
+      "defaults": {
+        "location": null,
+        "units": "imperial",
+        "days": 7,
+        "include_today": true,
+        "today_label": "TODAY",
+        "highlight_today": true,
+        "precip_min_pct": 20,
+        "style": "columns"
+      },
+      "device_settings": [
+        "highlight_today",
+        "precip_min_pct",
+        "style"
+      ],
+      "settings_schema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "$ref": "#/$defs/LocationSetting"
+          },
+          "units": {
+            "$ref": "#/$defs/WeatherUnits"
+          },
+          "days": {
+            "type": "integer",
+            "enum": [
+              5,
+              7
+            ]
+          },
+          "include_today": {
+            "type": "boolean"
+          },
+          "today_label": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "highlight_today": {
+            "type": "boolean"
+          },
+          "precip_min_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "columns"
+            ],
+            "x-fallback": "columns"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      },
+      "content_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "location",
+          "units",
+          "days"
+        ],
+        "properties": {
+          "location": {
+            "$ref": "#/$defs/Location"
+          },
+          "units": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "temp"
+            ],
+            "properties": {
+              "temp": {
+                "type": "string",
+                "enum": [
+                  "F",
+                  "C"
+                ]
+              }
+            }
+          },
+          "days": {
+            "description": "In date order: the slide's 5 or 7 days, fewer only if the weather provider returned fewer. The device sizes its columns to the number of days.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "date",
+                "label",
+                "is_today",
+                "condition",
+                "high",
+                "low",
+                "precip_chance"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "label": {
+                  "$ref": "#/$defs/DisplayText",
+                  "maxLength": 5
+                },
+                "is_today": {
+                  "type": "boolean"
+                },
+                "condition": {
+                  "description": "Daytime condition; icons always use the day variant.",
+                  "$ref": "#/$defs/WeatherCondition"
+                },
+                "high": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "low": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "precip_chance": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            }
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      }
+    },
+    "weather.today@1": {
+      "key": "weather.today",
+      "version": 1,
+      "name": "Weather today",
+      "description": "Current conditions plus today's high and low, sunrise or sunset, and a rotating detail line.",
+      "use": "playlist",
+      "defaults": {
+        "location": null,
+        "units": "imperial",
+        "accent_day": "#FFAA28",
+        "accent_night": "#AA96FF",
+        "details": [
+          "feels_like",
+          "humidity",
+          "precip_chance"
+        ],
+        "detail_cycle_s": 4,
+        "show_clock": true,
+        "animate_icon": true
+      },
+      "device_settings": [
+        "accent_day",
+        "accent_night",
+        "details",
+        "detail_cycle_s",
+        "show_clock",
+        "animate_icon"
+      ],
+      "settings_schema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "$ref": "#/$defs/LocationSetting"
+          },
+          "units": {
+            "$ref": "#/$defs/WeatherUnits"
+          },
+          "accent_day": {
+            "$ref": "#/$defs/Color"
+          },
+          "accent_night": {
+            "$ref": "#/$defs/Color"
+          },
+          "details": {
+            "description": "Values that rotate on the detail line, always shown in this enum's order.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "feels_like",
+                "humidity",
+                "precip_chance",
+                "uv_index",
+                "wind_gust"
+              ]
+            }
+          },
+          "detail_cycle_s": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "show_clock": {
+            "type": "boolean"
+          },
+          "animate_icon": {
+            "type": "boolean"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      },
+      "content_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "location",
+          "units",
+          "current",
+          "today"
+        ],
+        "properties": {
+          "location": {
+            "$ref": "#/$defs/Location"
+          },
+          "units": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "temp",
+              "speed",
+              "precip"
+            ],
+            "properties": {
+              "temp": {
+                "type": "string",
+                "enum": [
+                  "F",
+                  "C"
+                ]
+              },
+              "speed": {
+                "type": "string",
+                "enum": [
+                  "mph",
+                  "km/h"
+                ]
+              },
+              "precip": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "mm"
+                ]
+              }
+            }
+          },
+          "current": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "temp",
+              "feels_like",
+              "condition",
+              "label",
+              "is_day",
+              "humidity",
+              "wind"
+            ],
+            "properties": {
+              "temp": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "feels_like": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "condition": {
+                "$ref": "#/$defs/WeatherCondition"
+              },
+              "label": {
+                "description": "Already chosen for day or night (\"Sunny\" or \"Clear\").",
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 16
+              },
+              "is_day": {
+                "type": "boolean"
+              },
+              "humidity": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 100
+              },
+              "wind": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "speed",
+                  "gust",
+                  "dir"
+                ],
+                "properties": {
+                  "speed": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "gust": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "dir": {
+                    "type": "string",
+                    "enum": [
+                      "N",
+                      "NE",
+                      "E",
+                      "SE",
+                      "S",
+                      "SW",
+                      "W",
+                      "NW"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "today": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "date",
+              "high",
+              "low",
+              "precip_chance",
+              "precip_total",
+              "uv_index",
+              "sunrise",
+              "sunset"
+            ],
+            "properties": {
+              "date": {
+                "type": "string",
+                "format": "date",
+                "description": "In the display's time zone"
+              },
+              "high": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "low": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "precip_chance": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Highest hourly chance today"
+              },
+              "precip_total": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Expected total, one decimal place"
+              },
+              "uv_index": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Daily maximum"
+              },
+              "sunrise": {
+                "type": "string",
+                "maxLength": 7,
+                "description": "Formatted for the screen's clock: 7:31AM, or 7:31 on a 24-hour screen"
+              },
+              "sunset": {
+                "type": "string",
+                "maxLength": 7
+              }
+            }
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$defs": {
+          "DisplayText": {
+            "description": "Printable ASCII only (the firmware's fonts have nothing else).",
+            "type": "string",
+            "pattern": "^[\\x20-\\x7E]*$"
+          },
+          "Color": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "examples": [
+              "#FF5A23"
+            ]
+          },
+          "UnixTime": {
+            "description": "Seconds since 1970-01-01 UTC.",
+            "type": "integer"
+          },
+          "AssetId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "x-capacity": 16
+          },
+          "Asset": {
+            "description": "A bitmap to fetch from `url` and cache by `hash`.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "format",
+              "width",
+              "height",
+              "hash"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/AssetId"
+              },
+              "url": {
+                "type": "string",
+                "x-capacity": 96
+              },
+              "format": {
+                "const": "rgb565le"
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hash": {
+                "$ref": "#/$defs/AssetId"
+              }
+            }
+          },
+          "WeatherCondition": {
+            "description": "See docs/weather-conditions.md.",
+            "type": "string",
+            "enum": [
+              "clear",
+              "mostly_clear",
+              "partly_cloudy",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "heavy_rain",
+              "freezing_rain",
+              "snow",
+              "heavy_snow",
+              "thunderstorm"
+            ],
+            "x-fallback": "cloudy"
+          },
+          "Location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/DisplayText",
+                "maxLength": 12
+              }
+            }
+          },
+          "LocationSetting": {
+            "type": "object",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            }
+          },
+          "WeatherUnits": {
+            "type": "string",
+            "enum": [
+              "imperial",
+              "metric"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "text.label": {
+      "version": 1,
+      "summary": "One line of text, clipped to its area"
+    },
+    "text.wrap": {
+      "version": 1,
+      "summary": "Word-wrapped text, vertically centered, in the largest font that fits"
+    },
+    "text.scroll": {
+      "version": 1,
+      "summary": "Text scrolling right to left, starting again once its end has passed the left edge"
+    },
+    "text.relative_time": {
+      "version": 1,
+      "summary": "How long ago something happened (\"12m ago\"), kept current"
+    },
+    "text.rotator": {
+      "version": 1,
+      "summary": "One string at a time from a list, changing every cycle_s"
+    },
+    "temperature": {
+      "version": 1,
+      "summary": "A temperature with a degree mark, colored by value from the theme's scale"
+    },
+    "weather.icon": {
+      "version": 1,
+      "summary": "The icon for a weather condition, sun or moon by is_day, animated or still"
+    },
+    "clock.digital": {
+      "version": 1,
+      "summary": "The time as digits, ticking from the device clock"
+    },
+    "clock.analog": {
+      "version": 1,
+      "summary": "A round face with hour and minute hands"
+    },
+    "calendar.page": {
+      "version": 1,
+      "summary": "A tear-off calendar page with the month, day number and weekday (from planner_arduino)"
+    },
+    "image.asset": {
+      "version": 1,
+      "summary": "An RGB565 bitmap from the asset cache, centered; nothing while it downloads"
+    },
+    "bar.timer": {
+      "version": 1,
+      "summary": "A bar that fills over duration_ms from when its parent started"
+    },
+    "bar.color": {
+      "version": 1,
+      "summary": "A solid block of color"
+    },
+    "status.dot": {
+      "version": 1,
+      "summary": "A filled dot for a status"
+    }
+  }
+}

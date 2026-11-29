@@ -1,0 +1,114 @@
+schema: 1
+key: news.headlines
+version: 1
+name: News headlines
+description: Headlines from one or more news sources, each with its logo, timed by the server to fill the slot.
+use: playlist
+
+settings:
+  news_source_ids:
+    device: false
+    default: []
+    schema:
+      description: The owner's news sources. Ownership is checked by the API, not by this schema.
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items: { type: integer }
+  max_per_source:
+    device: false
+    default: 5
+    schema: { type: integer, minimum: 1, maximum: 20 }
+  order:
+    device: false
+    default: by_source
+    schema: { type: string, enum: [by_source, interleave] }
+  timing:
+    device: false
+    default: { mode: reading, seconds: 15, words_per_minute: 180, base_s: 4, min_s: 8, max_s: 20 }
+    schema:
+      description: max_s must be at least min_s (checked by the API).
+      type: object
+      required: [mode, seconds, words_per_minute, base_s, min_s, max_s]
+      properties:
+        mode: { type: string, enum: [fixed, reading] }
+        seconds: { type: integer, minimum: 3, maximum: 120 }
+        words_per_minute: { type: integer, minimum: 60, maximum: 600 }
+        base_s: { type: integer, minimum: 0, maximum: 30 }
+        min_s: { type: integer, minimum: 1, maximum: 120 }
+        max_s: { type: integer, minimum: 1, maximum: 120 }
+  rotation:
+    device: false
+    default: continue
+    schema: { type: string, enum: [continue, restart] }
+  max_age_h:
+    device: false
+    default: 24
+    schema: { type: integer, minimum: 1, maximum: 720 }
+  slide_ms:
+    device: true
+    default: 700
+    schema: { type: integer, minimum: 0, maximum: 5000, description: "Transition length, counted inside each headline's display_s" }
+  show_position:
+    device: true
+    default: true
+    schema: { type: boolean }
+  show_age:
+    device: true
+    default: true
+    schema: { type: boolean }
+  timer_bar:
+    device: true
+    default: true
+    schema: { type: boolean }
+
+content:
+  type: object
+  additionalProperties: false
+  required: [sources, headlines]
+  properties:
+    sources:
+      description: The sources these headlines use, keyed by news source ID.
+      type: object
+      x-capacity: 16
+      additionalProperties:
+        type: object
+        additionalProperties: false
+        required: [name, accent, logo]
+        properties:
+          name: { $ref: '#/$defs/DisplayText', maxLength: 24 }
+          accent: { $ref: '#/$defs/Color' }
+          logo:
+            description: 40 x 40 unless the server is configured otherwise; null if the source has none.
+            oneOf:
+              - { $ref: '#/$defs/Asset' }
+              - { type: 'null' }
+    headlines:
+      description: In display order. The display_s values add up to the item's duration_s.
+      type: array
+      minItems: 1
+      x-capacity: 40   # firmware keeps the first 40 and holds the last frame if they run out
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, source, title, published_at, position, display_s]
+        properties:
+          id:
+            description: Stable per story; the first 10 characters of a SHA-1 of its guid (or link, or title).
+            type: string
+            pattern: '^[0-9a-f]{10}$'
+            maxLength: 10
+          source: { type: string, x-capacity: 16 }
+          title: { $ref: '#/$defs/DisplayText', maxLength: 200 }
+          published_at:
+            oneOf:
+              - { $ref: '#/$defs/UnixTime' }
+              - { type: 'null' }
+          position:
+            type: object
+            additionalProperties: false
+            required: [index, total]
+            properties:
+              index: { type: integer, minimum: 1 }
+              total: { type: integer, minimum: 1 }
+          display_s: { type: integer, minimum: 1 }

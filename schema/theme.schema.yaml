@@ -1,0 +1,44 @@
+# The shape of themes/<name>.yaml.
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Theme
+type: object
+additionalProperties: false
+required: [schema, name, colors, fonts, scales]
+properties:
+  schema: { const: 1 }
+  name: { type: string, pattern: '^[a-z][a-z0-9_-]*$' }
+  colors: { $ref: '#/$defs/colorTree' }
+  fonts:
+    description: Font role -> Adafruit GFX font name, or null for the built-in 5 x 7 font
+    type: object
+    additionalProperties:
+      oneOf:
+        - { type: string, pattern: '^[A-Za-z0-9_]+$' }
+        - { type: 'null' }
+  scales:
+    type: object
+    required: [temperature]
+    properties:
+      temperature:
+        type: object
+        additionalProperties: false
+        required: [unit, stops]
+        properties:
+          unit: { enum: [F, C] }
+          stops:
+            type: array
+            minItems: 2
+            items:
+              type: array
+              prefixItems: [{ type: number }, { $ref: '#/$defs/color' }]
+              minItems: 2
+              maxItems: 2
+$defs:
+  color: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+  colorTree:
+    type: object
+    propertyNames: { pattern: '^[a-z_]+$' }
+    additionalProperties:
+      oneOf:
+        - { $ref: '#/$defs/color' }
+        - { $ref: '#/$defs/colorTree' }

@@ -1,0 +1,74 @@
+# The shape of components.yaml.
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Component catalog
+type: object
+additionalProperties: false
+required: [schema, fonts, containers, components]
+properties:
+  schema: { const: 1 }
+  fonts:
+    type: array
+    items: { type: string, pattern: '^[a-z][a-z0-9_]*$' }
+    uniqueItems: true
+  containers:
+    type: object
+    additionalProperties:
+      type: object
+      required: [summary]
+      properties:
+        summary: { type: string }
+  components:
+    type: object
+    propertyNames: { pattern: '^[a-z][a-z0-9_]*\.?[a-z0-9_]*$' }
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      required: [version, summary, inputs]
+      properties:
+        version: { type: integer, minimum: 1 }
+        summary: { type: string }
+        size:
+          type: object
+          additionalProperties: false
+          properties:
+            min: { $ref: '#/$defs/wh' }
+            natural: { $ref: '#/$defs/wh' }
+            aspect: { enum: [square] }
+        inputs:
+          type: object
+          propertyNames: { pattern: '^[a-z][a-z0-9_]*$' }
+          additionalProperties: { $ref: '#/$defs/input' }
+        behavior:
+          type: object
+          additionalProperties: false
+          properties:
+            ticks: { enum: [1s] }
+            animates: { type: boolean }
+            frame_synced: { type: boolean }
+            avoid_rows: { type: array, items: { type: integer, minimum: 0 } }
+$defs:
+  wh:
+    type: array
+    prefixItems: [{ type: integer, minimum: 0 }, { type: integer, minimum: 0 }]
+    minItems: 2
+    maxItems: 2
+  input:
+    type: object
+    additionalProperties: false
+    required: [type]
+    properties:
+      type: { enum: [bool, int, string, color, font, tz, date, time, asset, enum, string_list] }
+      required: { type: boolean }
+      nullable: { type: boolean }
+      default: {}
+      theme: { type: string, pattern: '^[a-z_]+(\.[a-z_]+)*$' }
+      values: { type: array, items: { type: string }, minItems: 1, uniqueItems: true }
+      fallback: { type: string }
+      range: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }
+      max: { type: integer, minimum: 1 }
+      note: { type: string }
+    allOf:
+      - if: { properties: { type: { const: enum } } }
+        then: { required: [values] }
+      - if: { properties: { type: { const: string_list } } }
+        then: { required: [max] }

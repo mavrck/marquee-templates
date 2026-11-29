@@ -1,0 +1,59 @@
+# The default theme, taken from the MatrixTest prototypes.
+#
+# A theme sets the values components use when a layout doesn't set them. Fork this file
+# (or add another under themes/) to restyle every template at once. A device setting sent
+# in the playlist, such as weather.today's accent_day, wins over the theme.
+
+schema: 1
+name: default
+
+colors:
+  background: '#000000'
+  text:
+    primary: '#EBEEF5'
+    secondary: '#C8CDDC'
+    muted: '#787D91'
+  divider: '#1E202D'
+  track: '#1C1E28'          # unfilled part of bars
+  accent: '#50BEFF'
+  status:
+    up: '#3CDC6E'
+    down: '#FF3C32'
+    unknown: '#6E7387'
+  level:                    # alert levels; the API also sends the color
+    info: '#5AC8FA'
+    warning: '#FF9F0A'
+    danger: '#FF3B30'
+  clock:
+    face: '#1C1E28'
+    ticks: '#787D91'
+    hands: '#EBEEF5'
+    second: '#FF3C32'
+  calendar:
+    page: '#1C1E28'
+    band: '#C8232D'
+    rings: '#969BAA'
+    day: '#FF7878'
+
+# Font roles, mapped to Adafruit GFX fonts. null is the built-in 5 x 7 font (6 px per
+# character), the only one that fits small text on a 64-pixel-high display.
+fonts:
+  tiny: null
+  small: FreeSans9pt7b
+  medium: FreeSansBold9pt7b
+  large: FreeSansBold12pt7b
+  xlarge: FreeSansBold18pt7b
+  huge: FreeSansBold24pt7b
+
+# Temperature colors, purple (cold) to red (hot), blended between stops. In Fahrenheit;
+# the temperature component converts Celsius before looking it up.
+scales:
+  temperature:
+    unit: F
+    stops:
+      - [0, '#AA6EFF']
+      - [32, '#5AA0FF']
+      - [50, '#50E1D2']
+      - [68, '#96F06E']
+      - [80, '#FFC83C']
+      - [95, '#FF4628']

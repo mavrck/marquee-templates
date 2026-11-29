@@ -1,0 +1,198 @@
+# The component catalog: every drawing piece a layout can use.
+#
+# This is the spec the firmware implements, the way openapi.yaml is for the API. For each
+# component the generator writes a props struct and declares a draw function:
+#
+#     void draw_<name>(Canvas& canvas, const Rect& area, const <Name>Props& props, const Frame& frame);
+#
+# The firmware defines that function. A layout that uses a component the firmware hasn't
+# implemented fails to link, naming the function.
+#
+# Input types:
+#   bool, int, string       plain values (string inputs point at the parsed content)
+#   color                   "#RRGGBB" in YAML, RGB565 in C++
+#   font                    a font role from the theme (tiny ... huge)
+#   tz                      a POSIX TZ string, such as EST5EDT,M3.2.0,M11.1.0
+#   date                    "YYYY-MM-DD"
+#   time                    Unix seconds
+#   asset                   a bitmap reference from the content (rgb565le)
+#   enum                    one of `values`; unknown values become `fallback`
+#   string_list             up to `max` strings
+#
+# An input is required, has a `default`, takes its default from the theme (`theme:`), or
+# is `nullable` (the props get a has_<name> flag).
+#
+# Behavior tells the player how often to redraw:
+#   ticks: 1s               redraw when the second changes
+#   animates: true          redraw every frame
+#   frame_synced: true      step in time with the panel refresh (smooth scrolling)
+#   avoid_rows: [32]        keep moving content off these rows (the 1/32-scan split)
+
+schema: 1
+
+fonts: [tiny, small, medium, large, xlarge, huge]
+
+containers:
+  row: { summary: Children side by side, sized by weight or fixed width }
+  column: { summary: Children stacked top to bottom }
+  stack: { summary: Children drawn over each other in the same area }
+  repeat: { summary: One copy of its child per list item, dividing the space evenly }
+  sequence: { summary: 'One list item at a time, each for its own duration, with a transition (cut or slide_up)' }
+
+components:
+  text.label:
+    version: 1
+    summary: One line of text, clipped to its area
+    size: { min: [6, 8] }
+    inputs:
+      text: { type: string, required: true }
+      font: { type: font, default: tiny }
+      color: { type: color, theme: text.primary }
+      align: { type: enum, values: [left, center, right], default: left }
+      valign: { type: enum, values: [top, middle, bottom], default: middle }
+      upper: { type: bool, default: false }
+
+  text.wrap:
+    version: 1
+    summary: Word-wrapped text, vertically centered, in the largest font that fits
+    size: { min: [32, 16] }
+    inputs:
+      text: { type: string, required: true }
+      font: { type: font, default: small, note: Tried first }
+      fallback_font: { type: font, default: tiny, note: Used when the text doesn't fit in font }
+      max_lines: { type: int, default: 6 }
+      color: { type: color, theme: text.primary }
+      align: { type: enum, values: [left, center], default: left }
+
+  text.scroll:
+    version: 1
+    summary: Text scrolling right to left, starting again once its end has passed the left edge
+    size: { min: [32, 8] }
+    inputs:
+      text: { type: string, required: true }
+      speed_px_s: { type: int, default: 40, range: [10, 120] }
+      font: { type: font, default: large }
+      color: { type: color, theme: text.primary }
+      mode: { type: enum, values: [always, overflow], default: always, note: "overflow scrolls only text that doesn't fit, and centers the rest" }
+    behavior: { animates: true, frame_synced: true, avoid_rows: [32] }
+
+  text.relative_time:
+    version: 1
+    summary: How long ago something happened ("12m ago"), kept current
+    size: { natural: [42, 8] }
+    inputs:
+      at: { type: time, required: true }
+      font: { type: font, default: tiny }
+      color: { type: color, theme: text.muted }
+      align: { type: enum, values: [left, center, right], default: left }
+    behavior: { ticks: 1s }
+
+  text.rotator:
+    version: 1
+    summary: One string at a time from a list, changing every cycle_s
+    size: { min: [32, 8] }
+    inputs:
+      items: { type: string_list, max: 8, required: true }
+      cycle_s: { type: int, default: 4, range: [1, 60] }
+      font: { type: font, default: tiny }
+      color: { type: color, theme: text.secondary }
+    behavior: { ticks: 1s }
+
+  temperature:
+    version: 1
+    summary: A temperature with a degree mark, colored by value from the theme's scale
+    size: { min: [16, 8] }
+    inputs:
+      value: { type: int, nullable: true, note: Null draws "--" }
+      unit: { type: enum, values: [F, C], default: F }
+      font: { type: font, default: xlarge }
+      colored: { type: bool, default: true, note: Off uses color }
+      color: { type: color, theme: text.primary }
+      align: { type: enum, values: [left, center, right], default: center }
+
+  weather.icon:
+    version: 1
+    summary: The icon for a weather condition, sun or moon by is_day, animated or still
+    size: { min: [16, 16], natural: [64, 64], aspect: square }
+    inputs:
+      condition:
+        type: enum
+        values: [clear, mostly_clear, partly_cloudy, cloudy, fog, drizzle, rain, heavy_rain, freezing_rain, snow, heavy_snow, thunderstorm]
+        fallback: cloudy
+      is_day: { type: bool, default: true }
+      animate: { type: bool, default: true }
+    behavior: { animates: true }
+
+  clock.digital:
+    version: 1
+    summary: The time as digits, ticking from the device clock
+    size: { min: [30, 8], natural: [64, 24] }
+    inputs:
+      tz: { type: tz, required: true }
+      h24: { type: bool, default: false }
+      seconds: { type: bool, default: false }
+      ampm: { type: bool, default: true, note: AM / PM under the time (12-hour only) }
+      day_diff: { type: bool, default: false, note: +1 / -1 when the date differs from the screen's }
+      font: { type: font, default: large }
+      color: { type: color, theme: text.primary }
+      align: { type: enum, values: [left, center, right], default: center }
+    behavior: { ticks: 1s }
+
+  clock.analog:
+    version: 1
+    summary: A round face with hour and minute hands
+    size: { min: [24, 24], natural: [44, 44], aspect: square }
+    inputs:
+      tz: { type: tz, required: true }
+      second_hand: { type: bool, default: false }
+      face_color: { type: color, theme: clock.face }
+      tick_color: { type: color, theme: clock.ticks }
+      hand_color: { type: color, theme: clock.hands }
+      second_color: { type: color, theme: clock.second }
+    behavior: { ticks: 1s }
+
+  calendar.page:
+    version: 1
+    summary: A tear-off calendar page with the month, day number and weekday (from planner_arduino)
+    size: { natural: [44, 52] }
+    inputs:
+      date: { type: date, nullable: true, note: Null shows today from the device clock }
+      page_color: { type: color, theme: calendar.page }
+      band_color: { type: color, theme: calendar.band }
+      ring_color: { type: color, theme: calendar.rings }
+      day_color: { type: color, theme: calendar.day }
+    behavior: { ticks: 1s }
+
+  image.asset:
+    version: 1
+    summary: An RGB565 bitmap from the asset cache, centered; nothing while it downloads
+    size: { min: [8, 8] }
+    inputs:
+      asset: { type: asset, nullable: true }
+
+  bar.timer:
+    version: 1
+    summary: A bar that fills over duration_ms from when its parent started
+    size: { min: [8, 1] }
+    inputs:
+      duration_ms: { type: int, required: true }
+      color: { type: color, theme: accent }
+      track_color: { type: color, theme: track }
+    behavior: { animates: true }
+
+  bar.color:
+    version: 1
+    summary: A solid block of color
+    size: { min: [1, 1] }
+    inputs:
+      color: { type: color, theme: accent }
+
+  status.dot:
+    version: 1
+    summary: A filled dot for a status
+    size: { natural: [5, 5], aspect: square }
+    inputs:
+      status: { type: enum, values: [up, down, unknown], fallback: unknown }
+      up_color: { type: color, theme: status.up }
+      down_color: { type: color, theme: status.down }
+      unknown_color: { type: color, theme: status.unknown }

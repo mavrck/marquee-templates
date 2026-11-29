@@ -1,0 +1,52 @@
+schema: 1
+key: monitor.site
+version: 1
+name: Website monitor
+description: Up or down and response time for up to eight websites.
+use: playlist
+
+settings:
+  sites:
+    device: false
+    default: []
+    schema:
+      type: array
+      minItems: 1
+      maxItems: 8
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, url]
+        properties:
+          name: { type: string, maxLength: 20 }
+          url: { type: string, maxLength: 2048, format: uri, description: 'http or https; distinct across the list' }
+  show_response_time:
+    device: true
+    default: true
+    schema: { type: boolean }
+
+content:
+  type: object
+  additionalProperties: false
+  required: [sites]
+  properties:
+    sites:
+      description: In the order the slide lists them.
+      type: array
+      minItems: 1
+      maxItems: 8
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, status, response_ms]
+        properties:
+          name: { $ref: '#/$defs/DisplayText', maxLength: 20 }
+          status:
+            description: '"unknown" until the site is first checked.'
+            type: string
+            enum: [up, down, unknown]
+            x-fallback: unknown
+          response_ms:
+            description: How long the last check took, in milliseconds; null unless up.
+            type: [integer, 'null']
+            minimum: 0

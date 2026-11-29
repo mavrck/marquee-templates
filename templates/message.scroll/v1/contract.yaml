@@ -1,0 +1,47 @@
+schema: 1
+key: message.scroll
+version: 1
+name: Scrolling message
+description: Your own text scrolling across the display, with an optional title above it.
+use: playlist
+
+settings:
+  title:
+    device: false
+    default: null
+    schema:
+      oneOf:
+        - { type: string, maxLength: 24 }
+        - { type: 'null' }
+  text:
+    device: false
+    default: ''
+    schema: { type: string, minLength: 1, maxLength: 500 }
+  text_color:
+    device: true
+    default: '#FFFFFF'
+    schema: { $ref: '#/$defs/Color' }
+  title_color:
+    device: true
+    default: '#FFAA28'
+    schema: { $ref: '#/$defs/Color' }
+  speed_px_s:
+    device: true
+    default: 40
+    schema: { type: integer, minimum: 10, maximum: 120 }
+
+content:
+  type: object
+  additionalProperties: false
+  required: [title, text]
+  properties:
+    title:
+      description: Shown above the scrolling text; null for none.
+      oneOf:
+        - { $ref: '#/$defs/DisplayText', maxLength: 24 }
+        - { type: 'null' }
+    text:
+      description: Scrolls right to left for the whole item duration, repeating.
+      $ref: '#/$defs/DisplayText'
+      minLength: 1
+      maxLength: 500

@@ -1,0 +1,32 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+
+      - name: Fetch the libraries the generated C++ is compiled against
+        run: |
+          git clone --depth 1 --branch v7.4.3 https://github.com/bblanchon/ArduinoJson.git "$RUNNER_TEMP/ArduinoJson"
+          git clone --depth 1 --branch 1.13.0 https://github.com/adafruit/Adafruit-GFX-Library.git "$RUNNER_TEMP/Adafruit_GFX"
+          echo "ARDUINOJSON_DIR=$RUNNER_TEMP/ArduinoJson" >> "$GITHUB_ENV"
+          echo "ADAFRUIT_GFX_DIR=$RUNNER_TEMP/Adafruit_GFX" >> "$GITHUB_ENV"
+
+      - name: Check the definitions
+        run: uv run marquee-templates check
+
+      - name: Check generated/ is up to date
+        run: uv run marquee-templates generate --check
+
+      - name: Tests (including compiling the generated C++)
+        run: uv run --extra dev pytest -v

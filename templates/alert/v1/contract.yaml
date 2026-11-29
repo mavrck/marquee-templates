@@ -1,0 +1,28 @@
+schema: 1
+key: alert
+version: 1
+name: Alert
+description: What an interruption shows, a title and an optional message in a strong color.
+use: interruption   # never in a playlist; timing comes from the interruption itself
+
+settings: {}
+
+content:
+  type: object
+  additionalProperties: false
+  required: [title, message, level, color]
+  properties:
+    title: { $ref: '#/$defs/DisplayText', maxLength: 32 }
+    message:
+      description: Longer text, scrolled if it doesn't fit. Null when there's only a title.
+      oneOf:
+        - { $ref: '#/$defs/DisplayText', maxLength: 200 }
+        - { type: 'null' }
+    level:
+      description: How serious it is.
+      type: string
+      enum: [info, warning, danger]
+      x-fallback: info
+    color:
+      description: The level's color, for firmware that doesn't map levels itself.
+      $ref: '#/$defs/Color'

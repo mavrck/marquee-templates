@@ -1,0 +1,7 @@
+{
+  "sites": [
+    { "name": "Website", "status": "up", "response_ms": 182 },
+    { "name": "Shop", "status": "down", "response_ms": null },
+    { "name": "Status page", "status": "unknown", "response_ms": null }
+  ]
+}

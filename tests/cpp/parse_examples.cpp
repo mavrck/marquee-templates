@@ -1,0 +1,206 @@
+// Compiles every generated header and parses each template's examples.
+// Run by tests/test_cpp.py; prints one line per check and exits non-zero on a failure.
+
+#include <stdio.h>
+
+#include <fstream>
+#include <sstream>
+#include <string>
+
+#include "mt_components.h"
+#include "mt_templates.h"
+
+static int failures = 0;
+
+#define CHECK(cond)                                              \
+  do {                                                           \
+    if (!(cond)) {                                               \
+      printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);     \
+      failures++;                                                \
+    }                                                            \
+  } while (0)
+
+static JsonDocument load(const std::string& path) {
+  std::ifstream f(path);
+  std::stringstream s;
+  s << f.rdbuf();
+  JsonDocument doc;
+  DeserializationError e = deserializeJson(doc, s.str());
+  if (e) {
+    printf("FAIL can't read %s: %s\n", path.c_str(), e.c_str());
+    failures++;
+  }
+  return doc;
+}
+
+// Every component's draw function, so this file also proves the declarations link.
+namespace mt {
+#define STUB(name, Props) \
+  void draw_##name(Canvas&, const Rect&, const Props&, const Frame&) {}
+STUB(text_label, TextLabelProps)
+STUB(text_wrap, TextWrapProps)
+STUB(text_scroll, TextScrollProps)
+STUB(text_relative_time, TextRelativeTimeProps)
+STUB(text_rotator, TextRotatorProps)
+STUB(temperature, TemperatureProps)
+STUB(weather_icon, WeatherIconProps)
+STUB(clock_digital, ClockDigitalProps)
+STUB(clock_analog, ClockAnalogProps)
+STUB(calendar_page, CalendarPageProps)
+STUB(image_asset, ImageAssetProps)
+STUB(bar_timer, BarTimerProps)
+STUB(bar_color, BarColorProps)
+STUB(status_dot, StatusDotProps)
+}  // namespace mt
+
+int main(int argc, char** argv) {
+  if (argc < 2) {
+    printf("usage: parse_examples <templates dir>\n");
+    return 2;
+  }
+  const std::string dir = argv[1];
+  using namespace mt;
+
+  {
+    namespace t = weather_today_v1;
+    auto doc = load(dir + "/weather.today/v1/examples/evening.json");
+    auto* c = new t::Content();
+    parse(doc.as<JsonVariantConst>(), *c);
+    CHECK(strcmp(c->location.name, "CINCINNATI") == 0);
+    CHECK(c->units.temp == t::UnitsTemp::kF);
+    CHECK(c->units.speed == t::UnitsSpeed::kMph);
+    CHECK(c->current.has_temp && c->current.temp == 55);
+    CHECK(c->current.condition == WeatherCondition::kClear);
+    CHECK(!c->current.is_day);
+    CHECK(c->current.wind.dir == t::CurrentWindDir::kE);
+    CHECK(c->current.wind.has_gust && c->current.wind.gust == 9);
+    CHECK(c->today.has_precip_total && c->today.precip_total == 0.0f);
+    CHECK(strcmp(c->today.sunset, "5:14PM") == 0);
+    printf("weather.today: content %zu bytes\n", sizeof(t::Content));
+    delete c;
+
+    // Device settings: defaults, then a playlist's settings over them.
+    t::Settings s;
+    CHECK(s.details_count == 3 && s.details[0] == t::Detail::kFeelsLike);
+    CHECK(s.accent_day == rgb565(0xFF, 0xAA, 0x28));
+    JsonDocument settings;
+    deserializeJson(settings, R"({"accent_day":"#00FF00","details":["uv_index","bogus"],"show_clock":false,"new_setting":1})");
+    parse(settings.as<JsonVariantConst>(), s);
+    CHECK(s.accent_day == rgb565(0, 255, 0));
+    CHECK(s.accent_night == rgb565(0xAA, 0x96, 0xFF));  // untouched
+    CHECK(s.details_count == 2 && s.details[0] == t::Detail::kUvIndex && s.details[1] == t::Detail::kUnknown);
+    CHECK(!s.show_clock);
+    CHECK(s.detail_cycle_s == 4);
+  }
+
+  {
+    namespace t = weather_forecast_v1;
+    auto doc = load(dir + "/weather.forecast/v1/examples/three-days.json");
+    auto* c = new t::Content();
+    parse(doc.as<JsonVariantConst>(), *c);
+    CHECK(c->days_count == 3);
+    CHECK(c->days[0].is_today && strcmp(c->days[0].label, "TODAY") == 0);
+    CHECK(c->days[2].condition == WeatherCondition::kPartlyCloudy);
+    CHECK(c->days[1].has_high && c->days[1].high == 52);
+    printf("weather.forecast: content %zu bytes\n", sizeof(t::Content));
+    delete c;
+  }
+
+  {
+    namespace t = news_headlines_v1;
+    auto doc = load(dir + "/news.headlines/v1/examples/two-sources.json");
+    auto* c = new t::Content();
+    parse(doc.as<JsonVariantConst>(), *c);
+    CHECK(c->sources_count == 2);
+    CHECK(c->headlines_count == 3);
+    const auto* ars = find_entry(c->sources, c->sources_count, "nws_6vr3d7");
+    CHECK(ars && ars->value.has_logo && ars->value.logo.width == 40);
+    CHECK(ars && strcmp(ars->value.logo.hash, "9c1e04a7d2b35f60") == 0);
+    const auto* cbs = find_entry(c->sources, c->sources_count, "nws_k2m8xq");
+    CHECK(cbs && !cbs->value.has_logo);
+    CHECK(c->headlines[0].has_published_at && c->headlines[0].published_at == 1795797300);
+    CHECK(!c->headlines[2].has_published_at);
+    CHECK(c->headlines[0].position.index == 3 && c->headlines[0].display_s == 15);
+    printf("news.headlines: content %zu bytes\n", sizeof(t::Content));
+    delete c;
+
+    t::Settings s;
+    CHECK(s.slide_ms == 700 && s.timer_bar);
+  }
+
+  {
+    namespace t = clock_cities_v1;
+    auto doc = load(dir + "/clock.cities/v1/examples/four-cities.json");
+    t::Content c;
+    parse(doc.as<JsonVariantConst>(), c);
+    CHECK(c.cities_count == 4);
+    CHECK(strcmp(c.cities[3].timezone_posix, "JST-9") == 0 && c.cities[3].has_timezone_posix);
+    CHECK(c.cities[0].utc_offset_s == -18000);
+
+    t::Settings s;
+    CHECK(s.style == t::Style::kDigital);
+    JsonDocument settings;
+    deserializeJson(settings, R"({"style":"sundial"})");
+    parse(settings.as<JsonVariantConst>(), s);
+    CHECK(s.style == t::Style::kDigital);  // unknown values fall back
+    printf("clock.cities: content %zu bytes\n", sizeof(t::Content));
+  }
+
+  {
+    namespace t = monitor_site_v1;
+    auto doc = load(dir + "/monitor.site/v1/examples/three-sites.json");
+    t::Content c;
+    parse(doc.as<JsonVariantConst>(), c);
+    CHECK(c.sites_count == 3);
+    CHECK(c.sites[0].status == t::SiteStatus::kUp && c.sites[0].has_response_ms && c.sites[0].response_ms == 182);
+    CHECK(c.sites[1].status == t::SiteStatus::kDown && !c.sites[1].has_response_ms);
+    CHECK(c.sites[2].status == t::SiteStatus::kUnknown);
+  }
+
+  {
+    namespace t = message_scroll_v1;
+    t::Content c;
+    parse(load(dir + "/message.scroll/v1/examples/welcome.json").as<JsonVariantConst>(), c);
+    CHECK(c.has_title && strcmp(c.title, "WELCOME") == 0);
+    t::Content n;
+    parse(load(dir + "/message.scroll/v1/examples/no-title.json").as<JsonVariantConst>(), n);
+    CHECK(!n.has_title && strcmp(n.text, "Happy Friday!") == 0);
+    t::Settings s;
+    CHECK(s.speed_px_s == 40 && s.text_color == 0xFFFF);
+  }
+
+  {
+    namespace t = alert_v1;
+    t::Content c;
+    parse(load(dir + "/alert/v1/examples/fire-drill.json").as<JsonVariantConst>(), c);
+    CHECK(c.level == t::Level::kDanger);
+    CHECK(c.color == rgb565(0xFF, 0x3B, 0x30));
+    CHECK(c.has_message);
+    JsonDocument odd;
+    deserializeJson(odd, R"({"title":"x","level":"catastrophic"})");
+    t::Content u;
+    parse(odd.as<JsonVariantConst>(), u);
+    CHECK(u.level == t::Level::kInfo);  // unknown levels draw as info
+  }
+
+  // Components: defaults come from the catalog and the theme.
+  {
+    ClockAnalogProps p;
+    CHECK(p.face_color == theme::kClockFace && !p.second_hand && p.tz == nullptr);
+    WeatherIconProps w;
+    CHECK(w.condition == WeatherIconCondition::kCloudy && w.animate);
+    CHECK(kTextScrollInfo.frame_synced && kTextScrollInfo.avoid_rows_count == 1 && kTextScrollInfo.avoid_rows[0] == 32);
+    CHECK(font(Font::kTiny) == nullptr && font(Font::kLarge) != nullptr);
+    CHECK(temperature_color(-10, false) == rgb565(0xAA, 0x6E, 0xFF));
+    CHECK(temperature_color(40, true) == rgb565(0xFF, 0x46, 0x28));  // 104 F
+  }
+
+  CHECK(kTemplateCount == 7);
+
+  if (failures) {
+    printf("%d check(s) failed\n", failures);
+    return 1;
+  }
+  printf("all checks passed\n");
+  return 0;
+}

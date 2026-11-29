@@ -1,0 +1,75 @@
+schema: 1
+key: weather.forecast
+version: 1
+name: Weather forecast
+description: A five- or seven-day forecast, one column per day.
+use: playlist
+
+settings:
+  location:
+    device: false
+    default: null
+    schema: { $ref: '#/$defs/LocationSetting' }
+  units:
+    device: false
+    default: imperial
+    schema: { $ref: '#/$defs/WeatherUnits' }
+  days:
+    device: false
+    default: 7
+    schema: { type: integer, enum: [5, 7] }
+  include_today:
+    device: false
+    default: true
+    schema: { type: boolean }
+  today_label:
+    device: false
+    default: TODAY
+    schema:
+      oneOf:
+        - { type: string, maxLength: 5 }
+        - { type: 'null' }
+  highlight_today:
+    device: true
+    default: true
+    schema: { type: boolean }
+  precip_min_pct:
+    device: true
+    default: 20
+    schema: { type: integer, minimum: 0, maximum: 100 }
+  style:
+    device: true
+    default: columns
+    schema: { type: string, enum: [columns], x-fallback: columns }
+
+content:
+  type: object
+  additionalProperties: false
+  required: [location, units, days]
+  properties:
+    location: { $ref: '#/$defs/Location' }
+    units:
+      type: object
+      additionalProperties: false
+      required: [temp]
+      properties:
+        temp: { type: string, enum: [F, C] }
+    days:
+      description: "In date order: the slide's 5 or 7 days, fewer only if the weather provider returned fewer. The device sizes its columns to the number of days."
+      type: array
+      minItems: 1
+      maxItems: 7
+      items:
+        type: object
+        additionalProperties: false
+        required: [date, label, is_today, condition, high, low, precip_chance]
+        properties:
+          date: { type: string, format: date }
+          label: { $ref: '#/$defs/DisplayText', maxLength: 5 }
+          is_today: { type: boolean }
+          condition:
+            description: Daytime condition; icons always use the day variant.
+            $ref: '#/$defs/WeatherCondition'
+          high: { type: [integer, 'null'] }
+          low: { type: [integer, 'null'] }
+          precip_chance: { type: integer, minimum: 0, maximum: 100 }

@@ -1,0 +1,98 @@
+schema: 1
+key: weather.today
+version: 1
+name: Weather today
+description: Current conditions plus today's high and low, sunrise or sunset, and a rotating detail line.
+use: playlist
+
+settings:
+  location:
+    device: false
+    default: null
+    schema: { $ref: '#/$defs/LocationSetting' }
+  units:
+    device: false
+    default: imperial
+    schema: { $ref: '#/$defs/WeatherUnits' }
+  accent_day:
+    device: true
+    default: '#FFAA28'
+    schema: { $ref: '#/$defs/Color' }
+  accent_night:
+    device: true
+    default: '#AA96FF'
+    schema: { $ref: '#/$defs/Color' }
+  details:
+    device: true
+    default: [feels_like, humidity, precip_chance]
+    schema:
+      description: Values that rotate on the detail line, always shown in this enum's order.
+      type: array
+      minItems: 1
+      maxItems: 5
+      uniqueItems: true
+      items:
+        type: string
+        enum: [feels_like, humidity, precip_chance, uv_index, wind_gust]
+  detail_cycle_s:
+    device: true
+    default: 4
+    schema: { type: integer, minimum: 1, maximum: 60 }
+  show_clock:
+    device: true
+    default: true
+    schema: { type: boolean }
+  animate_icon:
+    device: true
+    default: true
+    schema: { type: boolean }
+
+content:
+  type: object
+  additionalProperties: false
+  required: [location, units, current, today]
+  properties:
+    location: { $ref: '#/$defs/Location' }
+    units:
+      type: object
+      additionalProperties: false
+      required: [temp, speed, precip]
+      properties:
+        temp: { type: string, enum: [F, C] }
+        speed: { type: string, enum: [mph, km/h] }
+        precip: { type: string, enum: [in, mm] }
+    current:
+      type: object
+      additionalProperties: false
+      required: [temp, feels_like, condition, label, is_day, humidity, wind]
+      properties:
+        temp: { type: [integer, 'null'] }
+        feels_like: { type: [integer, 'null'] }
+        condition: { $ref: '#/$defs/WeatherCondition' }
+        label:
+          description: Already chosen for day or night ("Sunny" or "Clear").
+          $ref: '#/$defs/DisplayText'
+          maxLength: 16
+        is_day: { type: boolean }
+        humidity: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+        wind:
+          type: object
+          additionalProperties: false
+          required: [speed, gust, dir]
+          properties:
+            speed: { type: [integer, 'null'] }
+            gust: { type: [integer, 'null'] }
+            dir: { type: string, enum: [N, NE, E, SE, S, SW, W, NW] }
+    today:
+      type: object
+      additionalProperties: false
+      required: [date, high, low, precip_chance, precip_total, uv_index, sunrise, sunset]
+      properties:
+        date: { type: string, format: date, description: In the display's time zone }
+        high: { type: [integer, 'null'] }
+        low: { type: [integer, 'null'] }
+        precip_chance: { type: [integer, 'null'], description: Highest hourly chance today }
+        precip_total: { type: [number, 'null'], description: 'Expected total, one decimal place' }
+        uv_index: { type: [integer, 'null'], description: Daily maximum }
+        sunrise: { type: string, maxLength: 7, description: "Formatted for the screen's clock: 7:31AM, or 7:31 on a 24-hour screen" }
+        sunset: { type: string, maxLength: 7 }
