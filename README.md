@@ -183,3 +183,7 @@ skipped if they aren't there.
   `message.scroll` and `alert`.
 - **PHP** for the API. It may need nothing more than `templates.json`.
 - **TypeScript** types for the API's web UI and the previewer.
+
+## License
+
+[MIT](LICENSE).

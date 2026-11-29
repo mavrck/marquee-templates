@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Template definitions shared by the Marquee API and firmware, and the generators that turn them into code"
 readme = "README.md"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "PyYAML>=6.0",
     "jsonschema>=4.23",
