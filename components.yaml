@@ -80,8 +80,12 @@ components:
     version: 1
     summary: Text scrolling right to left, starting again once its end has passed the left edge
     note: >-
-      Steps 1 px at a time in time with the panel refresh, so it can cross row 32 (the
-      1/32-scan split); speed_px_s sets how often it steps.
+      Its position comes from the time since the item started (frame.elapsed_ms): the text
+      starts just off the right edge, and its left edge is at
+      area.x + area.w - (elapsed_ms * speed_px_s / 1000 mod (area.w + text width)), so it
+      starts again once its end has passed the left edge. Drawn every frame in time with
+      the panel refresh, it moves about a pixel at a time, which keeps the halves of the
+      panel either side of row 32 in step.
     size: { min: [32, 8] }
     inputs:
       text: { type: string, required: true }

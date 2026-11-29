@@ -233,8 +233,14 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 `previews/` holds a PNG of every layout with every example, at every size in
 `displays.yaml`, named `<template>-<example>-<W>x<H>.png`. Each shows the display as
 LEDs, drawn with the firmware's real fonts and the same row and column splitting as the
-generated C++, and the layout's regions underneath. Components are drawn the way each is
-meant to look; a scrolling text is shown just after it has scrolled in. Redraw them after
+generated C++, and the layout's regions underneath. Components are drawn by the rules in
+`components.yaml`, at a moment 6 seconds after the item started (where scrolling text is
+then).
+
+Next to each PNG, a JSON file holds what it was drawn from (template, size, moment,
+content) and the lit LEDs as rows of letters, one letter per color. The firmware's tests
+draw the same thing with its own components and check every pixel matches, so the
+previews show what the panels will. Redraw them after
 changing a layout, an example, the theme or `displays.yaml` (needs the `preview` extra and
 the Adafruit GFX library, found like the C++ test's):
 

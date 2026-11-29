@@ -21,6 +21,10 @@ from .load import Contract, Repo
 
 ARDUINO_GFX = Path.home() / "Documents" / "Arduino" / "libraries" / "Adafruit_GFX_Library"
 
+# Previews show the moment this long after the item started: where scrolling text is
+# then. The firmware's components work out positions from the same elapsed time.
+PREVIEW_ELAPSED_MS = 6000
+
 
 # ---- Fonts ----------------------------------------------------------------------------
 
@@ -187,10 +191,12 @@ class Painter:
 
     LINE_GAP = 2
 
-    def __init__(self, fonts: dict[str, GfxFont | BuiltinFont], canvas: Canvas, roles: list[str]):
+    def __init__(self, fonts: dict[str, GfxFont | BuiltinFont], canvas: Canvas, roles: list[str],
+                 elapsed_ms: int = PREVIEW_ELAPSED_MS):
         self.fonts = fonts
         self.canvas = canvas
         self.roles = roles            # small to large, as in components.yaml
+        self.elapsed_ms = elapsed_ms  # since the item started: where scrolling text is
 
     def paint(self, d: Draw) -> None:
         getattr(self, d.component.replace(".", "_"))(d.area, d.props)
@@ -238,8 +244,13 @@ class Painter:
             if still:
                 self.line(area, text, self.fonts[still], p["color"], p["align"])
                 return
-        # A moment shortly after the start has scrolled in from the right.
-        self.line(area, text, self.fonts[tall_enough[0]], p["color"], "left", x_override=area.x + 4)
+        # Scrolling: the text starts just off the right edge and moves left speed_px_s
+        # pixels a second; once its end has passed the left edge, it starts again.
+        font = self.fonts[tall_enough[0]]
+        offset = self.elapsed_ms * p["speed_px_s"] // 1000
+        cycle = area.w + font.width(text)
+        x = area.x + area.w - (offset % cycle if cycle > 0 else 0)
+        self.line(area, text, font, p["color"], "left", x_override=x)
 
     def text_wrap(self, area: Rect, p: dict[str, Any]) -> None:
         text = p["text"] or ""
@@ -384,10 +395,41 @@ class Preview:
     canvas: Canvas
     draws: list[Draw]
     title: str
+    ref: str
+    example: str
+    content: dict[str, Any]
+    theme: str
 
     @property
     def fingerprint(self) -> str:
         return fingerprint(self.canvas, self.draws, self.title)
+
+    @property
+    def json_path(self) -> Path:
+        return self.path.with_suffix(".json")
+
+    def leds_json(self) -> str:
+        """The lit LEDs as rows of letters (each a color in `colors`, "." for off), with
+        everything needed to draw them again: for the firmware's test, which draws the
+        same thing with its own components and compares."""
+        import json
+
+        colors = sorted({c for row in self.canvas.pixels for c in row if c})
+        letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        if len(colors) > len(letters):
+            raise ValueError(f"{self.path.name}: more than {len(letters)} colors")
+        letter = {c: letters[i] for i, c in enumerate(colors)}
+        doc = {
+            "template": self.ref,
+            "example": self.example,
+            "size": [self.canvas.w, self.canvas.h],
+            "theme": self.theme,
+            "elapsed_ms": PREVIEW_ELAPSED_MS,
+            "content": self.content,
+            "colors": {letter[c]: c for c in colors},
+            "rows": ["".join(letter[c] if c else "." for c in row) for row in self.canvas.pixels],
+        }
+        return json.dumps(doc, indent=2) + "\n"
 
 
 def previews(repo: Repo, out: Path, theme_name: str = "default", gfx_dir: Path | None = None,
@@ -412,20 +454,22 @@ def previews(repo: Repo, out: Path, theme_name: str = "default", gfx_dir: Path |
                 for d in evaluator.draws:
                     painter.paint(d)
                 title = f"{contract.ref}  /  {example}.json  /  {w} x {h}  /  theme {theme_name}"
-                found.append(Preview(out / f"{contract.key}-{example}-{w}x{h}.png", canvas, evaluator.draws, title))
+                found.append(Preview(out / f"{contract.key}-{example}-{w}x{h}.png", canvas, evaluator.draws,
+                                     title, contract.ref, example, content, theme_name))
     return found
 
 
 def generate(repo: Repo, out: Path, theme_name: str = "default", gfx_dir: Path | None = None,
              sizes: list[tuple[int, int]] | None = None) -> list[Path]:
-    """Writes the previews. With the repository's own sizes, also removes PNGs nothing
-    produces any more (a layout, example or display that's gone)."""
+    """Writes each preview's PNG and JSON. With the repository's own sizes, also removes
+    previews nothing produces any more (a layout, example or display that's gone)."""
     wanted = previews(repo, out, theme_name, gfx_dir, sizes)
     for p in wanted:
         render_png(p.canvas, p.draws, p.title, p.path)
+        p.json_path.write_text(p.leds_json(), encoding="utf-8")
     if sizes is None:
-        keep = {p.path for p in wanted}
-        for old in out.glob("*.png"):
+        keep = {p.path for p in wanted} | {p.json_path for p in wanted}
+        for old in [*out.glob("*.png"), *out.glob("*.json")]:
             if old not in keep:
                 old.unlink()
     return [p.path for p in wanted]
@@ -440,6 +484,11 @@ def stale(repo: Repo, out: Path, theme_name: str = "default", gfx_dir: Path | No
             problems.append(f"missing: {p.path.name}")
         elif stored_fingerprint(p.path) != p.fingerprint:
             problems.append(f"out of date: {p.path.name}")
-    names = {p.path.name for p in wanted}
-    problems += [f"left over: {old.name}" for old in sorted(out.glob("*.png")) if old.name not in names]
+        if not p.json_path.exists():
+            problems.append(f"missing: {p.json_path.name}")
+        elif p.json_path.read_text(encoding="utf-8") != p.leds_json():
+            problems.append(f"out of date: {p.json_path.name}")
+    names = {p.path.name for p in wanted} | {p.json_path.name for p in wanted}
+    problems += [f"left over: {old.name}" for old in sorted([*out.glob("*.png"), *out.glob("*.json")])
+                 if old.name not in names]
     return problems
