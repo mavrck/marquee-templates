@@ -65,7 +65,7 @@ struct TextLabelProps {
 };
 
 void draw_text_label(Canvas& canvas, const Rect& area, const TextLabelProps& props, const Frame& frame);
-constexpr ComponentInfo kTextLabelInfo = {"text.label", 1, false, false, false, nullptr, 0};
+constexpr ComponentInfo kTextLabelInfo = {"text.label", 1, {false, false, false}};
 
 // ---- text.wrap@1: Word-wrapped text, vertically centered, in the largest font that fits ----
 
@@ -98,7 +98,7 @@ struct TextWrapProps {
 };
 
 void draw_text_wrap(Canvas& canvas, const Rect& area, const TextWrapProps& props, const Frame& frame);
-constexpr ComponentInfo kTextWrapInfo = {"text.wrap", 1, false, false, false, nullptr, 0};
+constexpr ComponentInfo kTextWrapInfo = {"text.wrap", 1, {false, false, false}};
 
 // ---- text.scroll@1: Text scrolling right to left, starting again once its end has passed the left edge ----
 
@@ -121,17 +121,36 @@ inline void parse(JsonVariantConst v, TextScrollMode& out) {
   if (v.is<const char*>()) out = text_scroll_mode_from(v.as<const char*>());
 }
 
+enum class TextScrollAlign : uint8_t { kLeft, kCenter, kUnknown };
+inline TextScrollAlign text_scroll_align_from(const char* s) {
+  if (s == nullptr) return TextScrollAlign::kUnknown;
+  if (strcmp(s, "left") == 0) return TextScrollAlign::kLeft;
+  if (strcmp(s, "center") == 0) return TextScrollAlign::kCenter;
+  return TextScrollAlign::kUnknown;
+}
+inline const char* to_string(TextScrollAlign v) {
+  switch (v) {
+    case TextScrollAlign::kLeft: return "left";
+    case TextScrollAlign::kCenter: return "center";
+    case TextScrollAlign::kUnknown: return "unknown";
+  }
+  return "unknown";
+}
+inline void parse(JsonVariantConst v, TextScrollAlign& out) {
+  if (v.is<const char*>()) out = text_scroll_align_from(v.as<const char*>());
+}
+
 struct TextScrollProps {
   const char* text = nullptr;
   int32_t speed_px_s = 40;
   Font font = Font::kLarge;
   uint16_t color = theme::kTextPrimary;
-  TextScrollMode mode = TextScrollMode::kAlways;  // overflow scrolls only text that doesn't fit, and centers the rest
+  TextScrollMode mode = TextScrollMode::kAlways;  // overflow scrolls only text that doesn't fit; text that fits stays still
+  TextScrollAlign align = TextScrollAlign::kCenter;  // Where text that fits sits in overflow mode
 };
 
 void draw_text_scroll(Canvas& canvas, const Rect& area, const TextScrollProps& props, const Frame& frame);
-constexpr int16_t kTextScrollAvoidRows[] = {32};
-constexpr ComponentInfo kTextScrollInfo = {"text.scroll", 1, false, true, true, kTextScrollAvoidRows, 1};
+constexpr ComponentInfo kTextScrollInfo = {"text.scroll", 1, {false, true, true}};
 
 // ---- text.relative_time@1: How long ago something happened ("12m ago"), kept current ----
 
@@ -164,7 +183,7 @@ struct TextRelativeTimeProps {
 };
 
 void draw_text_relative_time(Canvas& canvas, const Rect& area, const TextRelativeTimeProps& props, const Frame& frame);
-constexpr ComponentInfo kTextRelativeTimeInfo = {"text.relative_time", 1, true, false, false, nullptr, 0};
+constexpr ComponentInfo kTextRelativeTimeInfo = {"text.relative_time", 1, {true, false, false}};
 
 // ---- text.rotator@1: One string at a time from a list, changing every cycle_s ----
 
@@ -177,7 +196,7 @@ struct TextRotatorProps {
 };
 
 void draw_text_rotator(Canvas& canvas, const Rect& area, const TextRotatorProps& props, const Frame& frame);
-constexpr ComponentInfo kTextRotatorInfo = {"text.rotator", 1, true, false, false, nullptr, 0};
+constexpr ComponentInfo kTextRotatorInfo = {"text.rotator", 1, {true, false, false}};
 
 // ---- temperature@1: A temperature with a degree mark, colored by value from the theme's scale ----
 
@@ -232,7 +251,7 @@ struct TemperatureProps {
 };
 
 void draw_temperature(Canvas& canvas, const Rect& area, const TemperatureProps& props, const Frame& frame);
-constexpr ComponentInfo kTemperatureInfo = {"temperature", 1, false, false, false, nullptr, 0};
+constexpr ComponentInfo kTemperatureInfo = {"temperature", 1, {false, false, false}};
 
 // ---- weather.icon@1: The icon for a weather condition, sun or moon by is_day, animated or still ----
 
@@ -281,7 +300,7 @@ struct WeatherIconProps {
 };
 
 void draw_weather_icon(Canvas& canvas, const Rect& area, const WeatherIconProps& props, const Frame& frame);
-constexpr ComponentInfo kWeatherIconInfo = {"weather.icon", 1, false, true, false, nullptr, 0};
+constexpr ComponentInfo kWeatherIconInfo = {"weather.icon", 1, {false, true, false}};
 
 // ---- clock.digital@1: The time as digits, ticking from the device clock ----
 
@@ -318,7 +337,7 @@ struct ClockDigitalProps {
 };
 
 void draw_clock_digital(Canvas& canvas, const Rect& area, const ClockDigitalProps& props, const Frame& frame);
-constexpr ComponentInfo kClockDigitalInfo = {"clock.digital", 1, true, false, false, nullptr, 0};
+constexpr ComponentInfo kClockDigitalInfo = {"clock.digital", 1, {true, false, false}};
 
 // ---- clock.analog@1: A round face with hour and minute hands ----
 
@@ -332,7 +351,7 @@ struct ClockAnalogProps {
 };
 
 void draw_clock_analog(Canvas& canvas, const Rect& area, const ClockAnalogProps& props, const Frame& frame);
-constexpr ComponentInfo kClockAnalogInfo = {"clock.analog", 1, true, false, false, nullptr, 0};
+constexpr ComponentInfo kClockAnalogInfo = {"clock.analog", 1, {true, false, false}};
 
 // ---- calendar.page@1: A tear-off calendar page with the month, day number and weekday (from planner_arduino) ----
 
@@ -345,7 +364,7 @@ struct CalendarPageProps {
 };
 
 void draw_calendar_page(Canvas& canvas, const Rect& area, const CalendarPageProps& props, const Frame& frame);
-constexpr ComponentInfo kCalendarPageInfo = {"calendar.page", 1, true, false, false, nullptr, 0};
+constexpr ComponentInfo kCalendarPageInfo = {"calendar.page", 1, {true, false, false}};
 
 // ---- image.asset@1: An RGB565 bitmap from the asset cache, centered; nothing while it downloads ----
 
@@ -354,7 +373,7 @@ struct ImageAssetProps {
 };
 
 void draw_image_asset(Canvas& canvas, const Rect& area, const ImageAssetProps& props, const Frame& frame);
-constexpr ComponentInfo kImageAssetInfo = {"image.asset", 1, false, false, false, nullptr, 0};
+constexpr ComponentInfo kImageAssetInfo = {"image.asset", 1, {false, false, false}};
 
 // ---- bar.timer@1: A bar that fills over duration_ms from when its parent started ----
 
@@ -365,7 +384,7 @@ struct BarTimerProps {
 };
 
 void draw_bar_timer(Canvas& canvas, const Rect& area, const BarTimerProps& props, const Frame& frame);
-constexpr ComponentInfo kBarTimerInfo = {"bar.timer", 1, false, true, false, nullptr, 0};
+constexpr ComponentInfo kBarTimerInfo = {"bar.timer", 1, {false, true, false}};
 
 // ---- bar.color@1: A solid block of color ----
 
@@ -374,7 +393,7 @@ struct BarColorProps {
 };
 
 void draw_bar_color(Canvas& canvas, const Rect& area, const BarColorProps& props, const Frame& frame);
-constexpr ComponentInfo kBarColorInfo = {"bar.color", 1, false, false, false, nullptr, 0};
+constexpr ComponentInfo kBarColorInfo = {"bar.color", 1, {false, false, false}};
 
 // ---- status.dot@1: A filled dot for a status ----
 
@@ -406,6 +425,6 @@ struct StatusDotProps {
 };
 
 void draw_status_dot(Canvas& canvas, const Rect& area, const StatusDotProps& props, const Frame& frame);
-constexpr ComponentInfo kStatusDotInfo = {"status.dot", 1, false, false, false, nullptr, 0};
+constexpr ComponentInfo kStatusDotInfo = {"status.dot", 1, {false, false, false}};
 
 }  // namespace mt

@@ -19,6 +19,7 @@ shared/types.yaml        types every contract can use (DisplayText, Color, Asset
 templates/
   <key>/v<n>/
     contract.yaml        settings (and which go to the device) and the content schema
+    layout.yaml          how the firmware draws it from components (not every template has one yet)
     examples/*.json      example content, checked against the contract
 schema/                  the shapes of the files above
 generated/               the generators' output, committed with each change
@@ -49,7 +50,7 @@ Each template has two parts:
 | **Presentation** (layout, theme) | Which components go where, fed by which fields; colors and fonts | Firmware only | Yes: the API never sees it |
 
 So a fork can restyle or rearrange every template without touching the API: add a theme
-under `themes/`, or (once layouts land) change a template's `layout.yaml`.
+under `themes/`, or change a template's `layout.yaml`.
 
 ### A contract
 
@@ -110,6 +111,43 @@ implemented fails to link, naming that function, instead of failing on the devic
 
 To add a component: add it to the catalog here, release, then implement it in the firmware.
 
+### Layouts
+
+A layout is a tree of containers (`row`, `column`, `stack`) and components from the
+catalog, fed from the template's content and device settings:
+
+```yaml
+schema: 1
+template: alert@1
+reference: [256, 64]          # the size the checker lays it out at; sizes are relative, so it stretches
+
+root:
+  row:
+    - size: 6                 # along the parent: pixels, a percentage, fill (the default) or {fill: <weight>}
+      bar.color:
+        color: $content.color # $ = from data: content., settings. or screen. (clock_24h, timezone_posix)
+    - padding: [0, 0, 0, 6]   # all, [vertical, horizontal] or [top, right, bottom, left]
+      stack:                  # children share the area; use when / unless to pick one
+        - when: content.message          # present, true or non-empty; or <ref> == <value>, <ref> != <value>
+          column:
+            - size: 50%
+              text.scroll: { text: $content.title, mode: overflow, align: left, font: large, color: $content.color }
+            - size: 50%
+              text.scroll: { text: $content.message, mode: overflow, align: left, font: medium }
+        - unless: content.message
+          text.wrap: { text: $content.title, font: xlarge, fallback_font: large, max_lines: 2, color: $content.color }
+```
+
+Anything without `$` is a literal (`font: medium`, `align: left`; `$$` for a literal `$`).
+Inputs a layout leaves out take the catalog's default or the theme's color. Conditions are
+deliberately small: anything more belongs in a component.
+
+The checker lays every layout out at its reference size and reports unknown components or
+inputs, missing required inputs, references to fields that don't exist, bindings of the
+wrong type (including a value that can be null going to an input that can't), literals
+out of range, and regions smaller than their component's minimum. Rows and columns are
+divided the same way in Python and C++ (`mt::split`), and a test checks the two agree.
+
 ### Themes
 
 A theme is colors (any tree of names), the font for each role in the catalog (`tiny` to
@@ -128,6 +166,8 @@ the theme.
 | `mt_<template>_v<n>.h` | In `mt::<template>_v<n>`: `Content` and `Settings` structs (settings with their defaults), `parse(JsonVariantConst, …)` for each, `kKey` / `kVersion` / `kRef` |
 | `mt_templates.h` | Every template header, and `kTemplates[]` |
 | `mt_components.h` | Props structs, `draw_*()` declarations and `k…Info` (redraw behavior) per component |
+| `mt_<template>_v<n>_layout.h` | For templates with a layout: `draw(canvas, area, content, settings, frame)` and `kRedraw` |
+| `mt_renderers.h` | `kRenderers[]`: each template with a layout, type-erased for the player (sizes, `reset`, `parse_content`, `parse_settings`, `draw`, `redraw`); `find_renderer(key, version)`; `kSupportedTemplates`, the `X-Matrix-Templates` header |
 | `themes/<name>/mt_theme.{h,cpp}` | Theme colors as RGB565 constants, `font(role)`, `temperature_color()` |
 
 The firmware copies the top-level files and one theme's files into a single folder; they
@@ -179,8 +219,8 @@ skipped if they aren't there.
 
 ## Not here yet
 
-- **Layouts** (`layout.yaml` per template) and their C++ generator: next, starting with
-  `message.scroll` and `alert`.
+- **Layouts for the other five templates**, which also need a `repeat` container (one copy
+  per city, day or site) and `sequence` (headlines one at a time).
 - **PHP** for the API. It may need nothing more than `templates.json`.
 - **TypeScript** types for the API's web UI and the previewer.
 

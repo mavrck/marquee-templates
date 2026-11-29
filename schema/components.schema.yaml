@@ -27,6 +27,7 @@ properties:
       properties:
         version: { type: integer, minimum: 1 }
         summary: { type: string }
+        note: { type: string }
         size:
           type: object
           additionalProperties: false
@@ -45,7 +46,6 @@ properties:
             ticks: { enum: [1s] }
             animates: { type: boolean }
             frame_synced: { type: boolean }
-            avoid_rows: { type: array, items: { type: integer, minimum: 0 } }
 $defs:
   wh:
     type: array

@@ -7,10 +7,37 @@
 #include <sstream>
 #include <string>
 
+#include <vector>
+
 #include "mt_components.h"
+#include "mt_renderers.h"
 #include "mt_templates.h"
 
 static int failures = 0;
+
+// What the stub components below were asked to draw.
+struct Call {
+  std::string component;
+  mt::Rect area;
+  std::string text;
+  uint16_t color;
+};
+static std::vector<Call> calls;
+
+static bool drew(size_t i, const char* component, mt::Rect r, const char* text = nullptr) {
+  if (i >= calls.size()) {
+    printf("  missing call %zu (%s)\n", i, component);
+    return false;
+  }
+  const Call& c = calls[i];
+  bool ok = c.component == component && c.area.x == r.x && c.area.y == r.y && c.area.w == r.w &&
+            c.area.h == r.h && (text == nullptr || c.text == text);
+  if (!ok) {
+    printf("  call %zu: %s (%d, %d, %d, %d) \"%s\"\n", i, c.component.c_str(), c.area.x, c.area.y,
+           c.area.w, c.area.h, c.text.c_str());
+  }
+  return ok;
+}
 
 #define CHECK(cond)                                              \
   do {                                                           \
@@ -33,13 +60,21 @@ static JsonDocument load(const std::string& path) {
   return doc;
 }
 
-// Every component's draw function, so this file also proves the declarations link.
+// Every component's draw function, so this file also proves the declarations link. They
+// record what they were asked to draw.
 namespace mt {
 #define STUB(name, Props) \
-  void draw_##name(Canvas&, const Rect&, const Props&, const Frame&) {}
-STUB(text_label, TextLabelProps)
-STUB(text_wrap, TextWrapProps)
-STUB(text_scroll, TextScrollProps)
+  void draw_##name(Canvas&, const Rect& area, const Props&, const Frame&) { calls.push_back({#name, area, "", 0}); }
+#define TEXT_STUB(name, Props)                                                  \
+  void draw_##name(Canvas&, const Rect& area, const Props& p, const Frame&) {   \
+    calls.push_back({#name, area, p.text ? p.text : "", p.color});              \
+  }
+TEXT_STUB(text_label, TextLabelProps)
+TEXT_STUB(text_wrap, TextWrapProps)
+TEXT_STUB(text_scroll, TextScrollProps)
+void draw_bar_color(Canvas&, const Rect& area, const BarColorProps& p, const Frame&) {
+  calls.push_back({"bar_color", area, "", p.color});
+}
 STUB(text_relative_time, TextRelativeTimeProps)
 STUB(text_rotator, TextRotatorProps)
 STUB(temperature, TemperatureProps)
@@ -49,7 +84,6 @@ STUB(clock_analog, ClockAnalogProps)
 STUB(calendar_page, CalendarPageProps)
 STUB(image_asset, ImageAssetProps)
 STUB(bar_timer, BarTimerProps)
-STUB(bar_color, BarColorProps)
 STUB(status_dot, StatusDotProps)
 }  // namespace mt
 
@@ -189,13 +223,94 @@ int main(int argc, char** argv) {
     CHECK(p.face_color == theme::kClockFace && !p.second_hand && p.tz == nullptr);
     WeatherIconProps w;
     CHECK(w.condition == WeatherIconCondition::kCloudy && w.animate);
-    CHECK(kTextScrollInfo.frame_synced && kTextScrollInfo.avoid_rows_count == 1 && kTextScrollInfo.avoid_rows[0] == 32);
+    CHECK(kTextScrollInfo.redraw.frame_synced && kTextScrollInfo.redraw.animates && !kTextScrollInfo.redraw.ticks);
     CHECK(font(Font::kTiny) == nullptr && font(Font::kLarge) != nullptr);
     CHECK(temperature_color(-10, false) == rgb565(0xAA, 0x6E, 0xFF));
     CHECK(temperature_color(40, true) == rgb565(0xFF, 0x46, 0x28));  // 104 F
   }
 
   CHECK(kTemplateCount == 7);
+
+  // ---- Layouts: the C++ lays out the same rectangles as the checker (layout.py) ----
+  GFXcanvas16 canvas(256, 64);
+  const Rect screen{0, 0, 256, 64};
+  Frame frame;
+
+  {
+    namespace t = message_scroll_v1;
+    t::Settings s;
+    t::Content titled;
+    parse(load(dir + "/message.scroll/v1/examples/welcome.json").as<JsonVariantConst>(), titled);
+    calls.clear();
+    t::draw(canvas, screen, titled, s, frame);
+    CHECK(calls.size() == 2);
+    CHECK(drew(0, "text_label", {6, 0, 244, 32}, "WELCOME"));
+    CHECK(drew(1, "text_scroll", {0, 32, 256, 32}));
+    CHECK(calls.size() == 2 && calls[0].color == s.title_color && calls[1].color == s.text_color);
+
+    t::Content plain;
+    parse(load(dir + "/message.scroll/v1/examples/no-title.json").as<JsonVariantConst>(), plain);
+    calls.clear();
+    t::draw(canvas, screen, plain, s, frame);
+    CHECK(calls.size() == 1);
+    CHECK(drew(0, "text_scroll", {0, 0, 256, 64}, "Happy Friday!"));
+    CHECK(t::kRedraw.frame_synced && !t::kRedraw.ticks);
+  }
+
+  {
+    namespace t = alert_v1;
+    t::Settings s;
+    t::Content both;
+    parse(load(dir + "/alert/v1/examples/fire-drill.json").as<JsonVariantConst>(), both);
+    calls.clear();
+    t::draw(canvas, screen, both, s, frame);
+    CHECK(calls.size() == 3);
+    CHECK(drew(0, "bar_color", {0, 0, 6, 64}));
+    CHECK(drew(1, "text_scroll", {12, 0, 244, 32}, "Fire drill"));
+    CHECK(drew(2, "text_scroll", {12, 32, 244, 32}, "Fire drill at 2:00. Please leave by the east stairs."));
+    CHECK(calls.size() == 3 && calls[0].color == both.color && calls[1].color == both.color);
+
+    t::Content title_only;
+    parse(load(dir + "/alert/v1/examples/title-only.json").as<JsonVariantConst>(), title_only);
+    calls.clear();
+    t::draw(canvas, screen, title_only, s, frame);
+    CHECK(calls.size() == 2);
+    CHECK(drew(1, "text_wrap", {12, 0, 244, 64}, "Standup in 5 minutes"));
+
+    // A different panel size stretches the same layout.
+    calls.clear();
+    t::draw(canvas, Rect{0, 0, 128, 32}, both, s, frame);
+    CHECK(drew(1, "text_scroll", {12, 0, 116, 16}));
+    CHECK(drew(2, "text_scroll", {12, 16, 116, 16}));
+  }
+
+  // ---- The renderer registry, as the player uses it ----
+  {
+    CHECK(kRendererCount == 2);
+    CHECK(strcmp(kSupportedTemplates, "alert@1, message.scroll@1") == 0);
+    CHECK(find_renderer("weather.today", 1) == nullptr);
+    CHECK(find_renderer("alert", 2) == nullptr);
+    const Renderer* r = find_renderer("message.scroll", 1);
+    CHECK(r != nullptr);
+    if (r) {
+      void* content = malloc(r->content_size);
+      void* settings = malloc(r->settings_size);
+      r->reset(content, settings);
+      JsonDocument doc;
+      deserializeJson(doc, R"({"title":null,"text":"From the registry"})");
+      r->parse_content(doc.as<JsonVariantConst>(), content);
+      JsonDocument set;
+      deserializeJson(set, R"({"speed_px_s":80})");
+      r->parse_settings(set.as<JsonVariantConst>(), settings);
+      CHECK(static_cast<message_scroll_v1::Settings*>(settings)->speed_px_s == 80);
+      calls.clear();
+      r->draw(canvas, screen, content, settings, frame);
+      CHECK(drew(0, "text_scroll", {0, 0, 256, 64}, "From the registry"));
+      CHECK(r->redraw.frame_synced && r->use == Use::kPlaylist);
+      free(content);
+      free(settings);
+    }
+  }
 
   if (failures) {
     printf("%d check(s) failed\n", failures);

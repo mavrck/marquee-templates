@@ -1,0 +1,39 @@
+# Your own text scrolling across, with an optional title above it.
+#
+#   +----------------------------------------------------------------+
+#   |  WELCOME                                                       |  rows 0-31: title, medium, title_color
+#   |                                                                |
+#   |   ...sign in at the front desk. Wi-Fi: Guest / password  <--   |  rows 32-63: text, large, scrolling
+#   +----------------------------------------------------------------+
+
+schema: 1
+template: message.scroll@1
+reference: [256, 64]        # the size the checker lays this out at; regions stretch to other sizes
+
+root:
+  stack:
+    # With a title: title in the top half, text scrolling in the bottom half, so the
+    # moving text never crosses row 32 (the 1/32-scan split).
+    - when: content.title
+      column:
+        - size: 50%
+          padding: [0, 6]
+          text.label:
+            text: $content.title
+            font: medium
+            color: $settings.title_color
+        - size: 50%
+          text.scroll:
+            text: $content.text
+            font: large
+            color: $settings.text_color
+            speed_px_s: $settings.speed_px_s
+
+    # Without a title: the text scrolls through the middle, across row 32. text.scroll steps
+    # 1 px at a time in time with the panel refresh, to keep the two halves of the panel in step.
+    - unless: content.title
+      text.scroll:
+        text: $content.text
+        font: xlarge
+        color: $settings.text_color
+        speed_px_s: $settings.speed_px_s

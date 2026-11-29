@@ -1,0 +1,47 @@
+# What an interruption shows: a title and an optional message in the level's color.
+#
+#   +--+-------------------------------------------------------------+
+#   |##|  FIRE DRILL                                                 |  rows 0-31: title, in content.color
+#   |##|                                                             |
+#   |##|  Fire drill at 2:00. Please leave by the east stairs. -->   |  rows 32-63: message, white, scrolls if long
+#   +--+-------------------------------------------------------------+
+
+schema: 1
+template: alert@1
+reference: [256, 64]
+
+root:
+  row:
+    - size: 6
+      bar.color:
+        color: $content.color
+
+    - size: fill
+      padding: [0, 0, 0, 6]       # top, right, bottom, left
+      stack:
+        # Title and message: each in its own half. Either scrolls only if it doesn't fit.
+        - when: content.message
+          column:
+            - size: 50%
+              text.scroll:
+                text: $content.title
+                mode: overflow
+                align: left
+                font: large
+                color: $content.color
+            - size: 50%
+              text.scroll:
+                text: $content.message
+                mode: overflow
+                align: left
+                font: medium
+
+        # Title only: centered vertically, as large as fits on up to two lines. It doesn't
+        # move, so crossing row 32 is fine.
+        - unless: content.message
+          text.wrap:
+            text: $content.title
+            font: xlarge
+            fallback_font: large
+            max_lines: 2
+            color: $content.color

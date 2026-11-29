@@ -1,0 +1,51 @@
+# The shape of templates/<key>/v<version>/layout.yaml. What each node may contain (one
+# container or component, its inputs and bindings) is checked against the catalog and the
+# contract by marquee_templates.layout.
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Template layout
+type: object
+additionalProperties: false
+required: [schema, template, reference, root]
+properties:
+  schema: { const: 1 }
+  template:
+    description: The contract this lays out, as key@version
+    type: string
+    pattern: '^[a-z][a-z0-9_.]*@[1-9][0-9]*$'
+  reference:
+    description: The size (width, height) the checker lays this out at
+    type: array
+    prefixItems: [{ type: integer, minimum: 8 }, { type: integer, minimum: 8 }]
+    minItems: 2
+    maxItems: 2
+  root: { $ref: '#/$defs/node' }
+$defs:
+  node:
+    type: object
+    minProperties: 1
+    properties:
+      size:
+        description: Along the parent row or column. Pixels, a percentage, fill, or {fill:<weight>}.
+        oneOf:
+          - { type: integer, minimum: 0 }
+          - { type: string, pattern: '^([1-9][0-9]?|100)%$' }
+          - { const: fill }
+          - type: object
+            additionalProperties: false
+            required: [fill]
+            properties: { fill: { type: integer, minimum: 1 } }
+      padding:
+        description: all, [vertical, horizontal], or [top, right, bottom, left]
+        oneOf:
+          - { type: integer, minimum: 0 }
+          - { type: array, items: { type: integer, minimum: 0 }, minItems: 2, maxItems: 2 }
+          - { type: array, items: { type: integer, minimum: 0 }, minItems: 4, maxItems: 4 }
+      gap: { type: integer, minimum: 0 }
+      when: { type: string }
+      unless: { type: string }
+      row: { type: array, items: { $ref: '#/$defs/node' }, minItems: 1 }
+      column: { type: array, items: { $ref: '#/$defs/node' }, minItems: 1 }
+      stack: { type: array, items: { $ref: '#/$defs/node' }, minItems: 1 }
+    additionalProperties:
+      description: A component, keyed by its catalog name, with its inputs
+      type: object

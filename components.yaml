@@ -26,7 +26,6 @@
 #   ticks: 1s               redraw when the second changes
 #   animates: true          redraw every frame
 #   frame_synced: true      step in time with the panel refresh (smooth scrolling)
-#   avoid_rows: [32]        keep moving content off these rows (the 1/32-scan split)
 
 schema: 1
 
@@ -67,14 +66,18 @@ components:
   text.scroll:
     version: 1
     summary: Text scrolling right to left, starting again once its end has passed the left edge
+    note: >-
+      Steps 1 px at a time in time with the panel refresh, so it can cross row 32 (the
+      1/32-scan split); speed_px_s sets how often it steps.
     size: { min: [32, 8] }
     inputs:
       text: { type: string, required: true }
       speed_px_s: { type: int, default: 40, range: [10, 120] }
       font: { type: font, default: large }
       color: { type: color, theme: text.primary }
-      mode: { type: enum, values: [always, overflow], default: always, note: "overflow scrolls only text that doesn't fit, and centers the rest" }
-    behavior: { animates: true, frame_synced: true, avoid_rows: [32] }
+      mode: { type: enum, values: [always, overflow], default: always, note: "overflow scrolls only text that doesn't fit; text that fits stays still" }
+      align: { type: enum, values: [left, center], default: center, note: Where text that fits sits in overflow mode }
+    behavior: { animates: true, frame_synced: true }
 
   text.relative_time:
     version: 1

@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from . import model
+from .layout import compile_layout
 from .load import Contract, Repo, meta_schema
 
 COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -30,6 +31,7 @@ def check(repo: Repo) -> list[str]:
         problems.append("templates/: no contracts found")
 
     seen: set[str] = set()
+    sound: set[str] = set()   # contracts with no problems, whose layouts can be checked
     for contract in repo.contracts:
         where = str(contract.path.relative_to(repo.root))
         if not shape(contract.data, "contract", where):
@@ -37,7 +39,10 @@ def check(repo: Repo) -> list[str]:
         if contract.ref in seen:
             problems.append(f"{where}: {contract.ref} is defined twice")
         seen.add(contract.ref)
-        problems += _check_contract(contract, where)
+        found = _check_contract(contract, where)
+        problems += found
+        if not found:
+            sound.add(contract.ref)
 
     catalog_ok = shape(repo.catalog, "components", "components.yaml")
 
@@ -53,6 +58,9 @@ def check(repo: Repo) -> list[str]:
 
     if catalog_ok:
         problems += _check_catalog(repo.catalog)
+        for contract in repo.contracts:
+            if contract.layout is not None and contract.ref in sound:
+                problems += _check_layout(repo, contract)
 
     return problems
 
@@ -109,6 +117,17 @@ def _check_contract(contract: Contract, where: str) -> list[str]:
             problems.append(f"{where}: examples/{example_name}.json: {loc}: {e.message}")
 
     return problems
+
+
+def _check_layout(repo: Repo, contract: Contract) -> list[str]:
+    where = str((contract.path.parent / "layout.yaml").relative_to(repo.root))
+    validator = Draft202012Validator(meta_schema(repo.root, "layout"))
+    errors = sorted(validator.iter_errors(contract.layout), key=lambda e: list(e.absolute_path))
+    if errors:
+        return [f"{where}: {'/'.join(str(p) for p in e.absolute_path) or '(top)'}: {e.message}" for e in errors]
+    if contract.layout["template"] != contract.ref:
+        return [f"{where}: template is {contract.layout['template']!r}, but it sits next to {contract.ref}"]
+    return compile_layout(contract.layout, contract, repo.catalog, where).errors
 
 
 def _check_catalog(catalog: dict[str, Any]) -> list[str]:

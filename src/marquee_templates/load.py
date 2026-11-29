@@ -24,6 +24,7 @@ class Contract:
     data: dict[str, Any]
     defs: dict[str, Any]          # shared $defs merged with the contract's own
     examples: dict[str, Any] = field(default_factory=dict)
+    layout: dict[str, Any] | None = None   # layout.yaml next to the contract, if there is one
 
     @property
     def ref(self) -> str:
@@ -95,6 +96,7 @@ def load_repo(root: Path) -> Repo:
             p.stem: json.loads(p.read_text(encoding="utf-8"))
             for p in sorted((path.parent / "examples").glob("*.json"))
         }
+        layout_path = path.parent / "layout.yaml"
         contracts.append(
             Contract(
                 key=data.get("key", ""),
@@ -103,6 +105,7 @@ def load_repo(root: Path) -> Repo:
                 data=data,
                 defs={**shared, **data.get("$defs", {})},
                 examples=examples,
+                layout=read_yaml(layout_path) if layout_path.is_file() else None,
             )
         )
 

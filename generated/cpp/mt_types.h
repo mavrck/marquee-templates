@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <Adafruit_GFX.h>
@@ -38,15 +39,72 @@ struct TemplateInfo {
   Use use;
 };
 
+// How often something must be redrawn.
+struct Redraw {
+  bool ticks;         // when the second changes
+  bool animates;      // every frame
+  bool frame_synced;  // every frame, in time with the panel refresh
+};
+
 struct ComponentInfo {
   const char* name;
   uint8_t version;
-  bool ticks;                 // redraw when the second changes
-  bool animates;              // redraw every frame
-  bool frame_synced;          // step in time with the panel refresh
-  const int16_t* avoid_rows;  // rows that moving content should stay off
-  uint8_t avoid_rows_count;
+  Redraw redraw;
 };
+
+// ---- Layout: how rows and columns divide their area ----
+
+enum class SizeKind : uint8_t { kPx, kPercent, kFill };
+struct Size {
+  SizeKind kind;
+  int16_t value;  // pixels, percent, or fill weight
+};
+
+inline Rect inset(const Rect& r, int16_t top, int16_t right, int16_t bottom, int16_t left) {
+  Rect out;
+  out.x = r.x + left;
+  out.y = r.y + top;
+  out.w = r.w - left - right > 0 ? r.w - left - right : 0;
+  out.h = r.h - top - bottom > 0 ? r.h - top - bottom : 0;
+  return out;
+}
+
+// Divides area along one axis: fixed sizes (px, %) first, then fill shares by weight;
+// the last fill takes the rounding remainder. The checker (layout.py) does the same.
+inline void split(const Rect& area, bool horizontal, int16_t gap, const Size* sizes, uint8_t n, Rect* out) {
+  if (n == 0) return;
+  int32_t length = horizontal ? area.w : area.h;
+  int32_t avail = length - gap * (n - 1);
+  if (avail < 0) avail = 0;
+  int32_t lengths[16];
+  int32_t used = 0, weights = 0;
+  int last_fill = -1;
+  for (uint8_t i = 0; i < n && i < 16; i++) {
+    switch (sizes[i].kind) {
+      case SizeKind::kPx: lengths[i] = sizes[i].value; break;
+      case SizeKind::kPercent: lengths[i] = avail * sizes[i].value / 100; break;
+      case SizeKind::kFill: lengths[i] = 0; weights += sizes[i].value; last_fill = i; break;
+    }
+    used += lengths[i];
+  }
+  int32_t rest = avail - used > 0 ? avail - used : 0;
+  int32_t given = 0;
+  for (uint8_t i = 0; i < n && i < 16; i++) {
+    if (sizes[i].kind != SizeKind::kFill) continue;
+    lengths[i] = (int)i == last_fill ? rest - given : rest * sizes[i].value / weights;
+    given += lengths[i];
+  }
+  int32_t pos = horizontal ? area.x : area.y;
+  int32_t end = pos + length;
+  for (uint8_t i = 0; i < n && i < 16; i++) {
+    int32_t size = lengths[i];
+    if (size > end - pos) size = end - pos;
+    if (size < 0) size = 0;
+    out[i] = horizontal ? Rect{(int16_t)pos, area.y, (int16_t)size, area.h}
+                        : Rect{area.x, (int16_t)pos, area.w, (int16_t)size};
+    pos += size + gap;
+  }
+}
 
 constexpr uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
   return static_cast<uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
