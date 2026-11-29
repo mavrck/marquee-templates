@@ -82,7 +82,7 @@ def test_a_layout_must_name_its_own_template(tmp_path):
     import shutil
     import yaml
 
-    for name in ("components.yaml",):
+    for name in ("components.yaml", "displays.yaml"):
         shutil.copy(ROOT / name, tmp_path / name)
     for folder in ("schema", "shared", "templates", "themes"):
         shutil.copytree(ROOT / folder, tmp_path / folder)

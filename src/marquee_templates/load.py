@@ -63,6 +63,11 @@ class Repo:
     contracts: list[Contract]
     catalog: dict[str, Any]
     themes: dict[str, dict[str, Any]]
+    displays: dict[str, Any]
+
+    @property
+    def display_sizes(self) -> list[tuple[int, int]]:
+        return [tuple(d["size"]) for d in self.displays.get("displays", [])]
 
     def contract(self, ref: str) -> Contract:
         for c in self.contracts:
@@ -117,6 +122,7 @@ def load_repo(root: Path) -> Repo:
         contracts=contracts,
         catalog=read_yaml(root / "components.yaml"),
         themes=themes,
+        displays=read_yaml(root / "displays.yaml"),
     )
 
 

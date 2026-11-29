@@ -28,5 +28,8 @@ jobs:
       - name: Check generated/ is up to date
         run: uv run marquee-templates generate --check
 
+      - name: Check previews/ matches the layouts
+        run: uv run --extra preview marquee-templates preview --check
+
       - name: Tests (including compiling the generated C++)
-        run: uv run --extra dev pytest -v
+        run: uv run --extra dev --extra preview pytest -v

@@ -45,6 +45,10 @@ def check(repo: Repo) -> list[str]:
             sound.add(contract.ref)
 
     catalog_ok = shape(repo.catalog, "components", "components.yaml")
+    if shape(repo.displays, "displays", "displays.yaml"):
+        sizes = repo.display_sizes
+        if len(set(sizes)) != len(sizes):
+            problems.append("displays.yaml: a size is listed twice")
 
     if "default" not in repo.themes:
         problems.append("themes/: there must be a default theme (themes/default.yaml)")

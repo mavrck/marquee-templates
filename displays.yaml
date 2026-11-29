@@ -1,0 +1,16 @@
+# The display sizes these templates are drawn for, as width x height in pixels. Panels are
+# 64 x 64. `marquee-templates preview` draws every layout at each size
+# (previews/<template>-<example>-<W>x<H>.png), and CI checks the committed previews match.
+
+schema: 1
+displays:
+  - name: One panel
+    size: [64, 64]
+  - name: Two panels in a row
+    size: [128, 64]
+  - name: Three panels in a row
+    size: [192, 64]
+  - name: Four panels in a row
+    size: [256, 64]
+  - name: Four panels in a square (2 x 2)
+    size: [128, 128]

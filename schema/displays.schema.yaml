@@ -1,0 +1,22 @@
+# The shape of displays.yaml.
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Display sizes
+type: object
+additionalProperties: false
+required: [schema, displays]
+properties:
+  schema: { const: 1 }
+  displays:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, size]
+      properties:
+        name: { type: string }
+        size:
+          type: array
+          prefixItems: [{ type: integer, minimum: 8 }, { type: integer, minimum: 8 }]
+          minItems: 2
+          maxItems: 2

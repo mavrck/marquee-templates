@@ -15,6 +15,7 @@ Both pin a release tag of this repository, so they always agree on what a templa
 ```
 components.yaml          the component catalog: every drawing piece a layout can use
 themes/default.yaml      colors, fonts and the temperature scale
+displays.yaml            the display sizes the templates are drawn for: 64 x 64 to 256 x 64, and 128 x 128
 shared/types.yaml        types every contract can use (DisplayText, Color, Asset, ...)
 templates/
   <key>/v<n>/
@@ -22,6 +23,7 @@ templates/
     layout.yaml          how the firmware draws it from components (not every template has one yet)
     examples/*.json      example content, checked against the contract
 schema/                  the shapes of the files above
+previews/                each layout drawn with each example, per display size, committed
 generated/               the generators' output, committed with each change
   json/templates.json    every contract in one file, schemas resolved
   cpp/                   structs, ArduinoJson parsers, component props, theme
@@ -204,7 +206,24 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest
 ```
 
-Commit `generated/` with the change that produced it; CI fails if it's out of date. The
+`previews/` holds a PNG of every layout with every example, at every size in
+`displays.yaml`, named `<template>-<example>-<W>x<H>.png`. Each shows the display as
+LEDs, drawn with the firmware's real fonts and the same row and column splitting as the
+generated C++, and the layout's regions underneath. Components are drawn the way each is
+meant to look; a scrolling text is shown just after it has scrolled in. Redraw them after
+changing a layout, an example, the theme or `displays.yaml` (needs the `preview` extra and
+the Adafruit GFX library, found like the C++ test's):
+
+```sh
+uv run --extra preview marquee-templates preview                 # rewrite previews/ (and remove PNGs nothing produces)
+uv run --extra preview marquee-templates preview --size 128x32   # try another size, without adding it to displays.yaml
+```
+
+Each PNG stores a fingerprint of what it shows (every lit LED, every region and its
+inputs). CI redraws them and fails if a fingerprint differs or a PNG is missing or left
+over, so the committed previews always match what the layouts draw.
+
+Commit `generated/` and `previews/` with the change that produced them; CI fails if either is out of date. The
 C++ test compiles the generated code on your computer with ArduinoJson and Adafruit GFX
 from the Arduino IDE's libraries folder (or `ARDUINOJSON_DIR` / `ADAFRUIT_GFX_DIR`), and is
 skipped if they aren't there.
@@ -217,8 +236,21 @@ skipped if they aren't there.
 3. `marquee-templates generate`, commit, tag.
 4. Point the firmware's `marquee.config.yaml` at your fork and tag, pick your theme, build.
 
+## Previews
+
+| | |
+|---|---|
+| `message.scroll`, with a title | ![](previews/message.scroll-welcome-256x64.png) |
+| `message.scroll`, without | ![](previews/message.scroll-no-title-256x64.png) |
+| `alert`, title and message | ![](previews/alert-fire-drill-256x64.png) |
+| `alert`, title only | ![](previews/alert-title-only-256x64.png) |
+
 ## Not here yet
 
+- **Layouts for each display size.** Every layout is drawn at every size in
+  `displays.yaml`, but they were designed for 256 x 64: on one panel (64 x 64) titles no
+  longer fit, and on 128 x 128 the text is small in a lot of space. Layouts need a way to
+  vary by size, and text that picks the largest font that fits.
 - **Layouts for the other five templates**, which also need a `repeat` container (one copy
   per city, day or site) and `sequence` (headlines one at a time).
 - **PHP** for the API. It may need nothing more than `templates.json`.

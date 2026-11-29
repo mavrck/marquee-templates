@@ -18,7 +18,7 @@ def test_the_repository_is_valid():
 @pytest.fixture
 def scratch(tmp_path: Path) -> Path:
     """A copy of the definition files to break."""
-    for name in ("components.yaml",):
+    for name in ("components.yaml", "displays.yaml"):
         shutil.copy(ROOT / name, tmp_path / name)
     for folder in ("schema", "shared", "templates", "themes"):
         shutil.copytree(ROOT / folder, tmp_path / folder)

@@ -1,0 +1,405 @@
+"""PNG previews of each layout, filled with its example content, pixel for pixel.
+
+Uses the Adafruit GFX font bitmaps the firmware draws with, and the same row and column
+splitting as the generated C++, so text sizes, positions and clipping match the panels.
+The components here are reference drawings of what each one is meant to do; the firmware
+has its own implementations.
+
+Each PNG has the display as LEDs on top and the layout's regions underneath.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .check import flatten_colors
+from .layout import CONTAINERS, PLACEMENT, Rect, parse_padding, parse_size, split
+from .load import Contract, Repo
+
+ARDUINO_GFX = Path.home() / "Documents" / "Arduino" / "libraries" / "Adafruit_GFX_Library"
+
+
+# ---- Fonts ----------------------------------------------------------------------------
+
+class GfxFont:
+    """An Adafruit GFX font (Fonts/*.h): glyph bitmaps drawn from the baseline."""
+
+    def __init__(self, path: Path):
+        text = path.read_text(encoding="latin-1")
+        bitmap_src = text[text.index("Bitmaps[]"):text.index("};", text.index("Bitmaps[]"))]
+        self.bitmap = [int(h, 16) for h in re.findall(r"0x([0-9A-Fa-f]{2})\b", bitmap_src)]
+        glyph_src = text[text.index("Glyphs[]"):text.index("};", text.index("Glyphs[]"))]
+        self.glyphs = [tuple(int(v) for v in g) for g in re.findall(
+            r"\{\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(-?\d+),\s*(-?\d+)\s*\}", glyph_src)]
+        first, last, y_advance = re.search(r"0x([0-9A-Fa-f]+),\s*0x([0-9A-Fa-f]+),\s*(\d+)\s*\}\s*;", text).groups()
+        self.first, self.last, self.line_height = int(first, 16), int(last, 16), int(y_advance)
+        self.cap_height = self.glyph("H")[2]
+
+    def glyph(self, ch: str) -> tuple[int, ...]:
+        code = ord(ch)
+        if not self.first <= code <= self.last:
+            code = ord("?")
+        return self.glyphs[code - self.first]
+
+    def width(self, text: str) -> int:
+        return sum(self.glyph(ch)[3] for ch in text)
+
+    def draw(self, canvas: Canvas, x: int, cap_top: int, text: str, color: str, clip: Rect) -> None:
+        baseline = cap_top + self.cap_height
+        for ch in text:
+            offset, w, h, advance, dx, dy = self.glyph(ch)
+            bits = 0
+            n = 0
+            for yy in range(h):
+                for xx in range(w):
+                    if n % 8 == 0:
+                        bits = self.bitmap[offset + n // 8]
+                    if bits & 0x80:
+                        canvas.set(x + dx + xx, baseline + dy + yy, color, clip)
+                    bits = (bits << 1) & 0xFF
+                    n += 1
+            x += advance
+
+
+class BuiltinFont:
+    """The Adafruit GFX built-in 5 x 7 font (glcdfont.c): 6 px per character."""
+
+    line_height = 8
+    cap_height = 7
+
+    def __init__(self, path: Path):
+        text = path.read_text(encoding="latin-1")
+        body = text[text.index("font[]"):]
+        self.data = [int(h, 16) for h in re.findall(r"0x([0-9A-Fa-f]{2})\b", body)]
+
+    def width(self, text: str) -> int:
+        return len(text) * 6
+
+    def draw(self, canvas: Canvas, x: int, cap_top: int, text: str, color: str, clip: Rect) -> None:
+        for ch in text:
+            code = ord(ch) & 0xFF
+            for col in range(5):
+                line = self.data[code * 5 + col]
+                for row in range(8):
+                    if line & (1 << row):
+                        canvas.set(x + col, cap_top + row, color, clip)
+            x += 6
+
+
+# ---- The display ----------------------------------------------------------------------
+
+class Canvas:
+    def __init__(self, w: int, h: int):
+        self.w, self.h = w, h
+        self.pixels: list[list[str | None]] = [[None] * w for _ in range(h)]
+
+    def set(self, x: int, y: int, color: str, clip: Rect) -> None:
+        if clip.x <= x < clip.x + clip.w and clip.y <= y < clip.y + clip.h and 0 <= x < self.w and 0 <= y < self.h:
+            self.pixels[y][x] = color
+
+    def fill(self, r: Rect, color: str) -> None:
+        for y in range(r.y, r.y + r.h):
+            for x in range(r.x, r.x + r.w):
+                self.set(x, y, color, r)
+
+
+@dataclass
+class Draw:
+    component: str
+    area: Rect
+    props: dict[str, Any]
+    path: str
+
+
+# ---- Evaluating a layout --------------------------------------------------------------
+
+class Evaluator:
+    def __init__(self, contract: Contract, repo: Repo, content: dict[str, Any], theme: dict[str, Any]):
+        self.catalog = repo.catalog
+        self.colors = flatten_colors(theme["colors"])
+        self.data = {
+            "content": content,
+            "settings": {n: s["default"] for n, s in contract.device_settings.items()},
+            "screen": {"clock_24h": False, "timezone_posix": "EST5EDT,M3.2.0,M11.1.0"},
+        }
+        self.draws: list[Draw] = []
+
+    def lookup(self, ref: str) -> Any:
+        value: Any = self.data
+        for part in ref.split("."):
+            value = value.get(part) if isinstance(value, dict) else None
+        return value
+
+    def holds(self, text: str) -> bool:
+        m = re.match(r"^\s*(\S+?)\s*(?:(==|!=)\s*(\S+))?\s*$", text)
+        ref, op, literal = m.groups()
+        value = self.lookup(ref)
+        if op is None:
+            return value not in (None, False, "", 0, [])
+        same = str(value).lower() == literal.lower() if isinstance(value, bool) else str(value) == literal
+        return same if op == "==" else not same
+
+    def node(self, node: dict[str, Any], rect: Rect, path: str) -> None:
+        if "when" in node and not self.holds(node["when"]):
+            return
+        if "unless" in node and self.holds(node["unless"]):
+            return
+        rect = rect.inset(*parse_padding(node.get("padding", 0)))
+        kind = next(k for k in node if k not in PLACEMENT)
+        if kind == "stack":
+            for i, child in enumerate(node[kind]):
+                self.node(child, rect, f"{path}.stack[{i}]")
+        elif kind in CONTAINERS:
+            children = node[kind]
+            sizes = [parse_size(c.get("size", "fill")) for c in children]
+            for i, (child, r) in enumerate(zip(children, split(rect, kind == "row", int(node.get("gap", 0)), sizes))):
+                self.node(child, r, f"{path}.{kind}[{i}]")
+        else:
+            self.draws.append(Draw(kind, rect, self.props(kind, node[kind]), f"{path}.{kind}"))
+
+    def props(self, name: str, given: dict[str, Any]) -> dict[str, Any]:
+        out = {}
+        for input_name, spec in self.catalog["components"][name]["inputs"].items():
+            if input_name in given:
+                value = given[input_name]
+                if isinstance(value, str) and value.startswith("$$"):
+                    value = value[1:]
+                elif isinstance(value, str) and value.startswith("$"):
+                    value = self.lookup(value[1:])
+            elif "theme" in spec:
+                value = self.colors[spec["theme"]]
+            else:
+                value = spec.get("default", spec.get("fallback"))
+            out[input_name] = value
+        return out
+
+
+# ---- Reference drawings of each component ----------------------------------------------
+
+class Painter:
+    def __init__(self, fonts: dict[str, GfxFont | BuiltinFont], canvas: Canvas):
+        self.fonts = fonts
+        self.canvas = canvas
+
+    def paint(self, d: Draw) -> None:
+        getattr(self, d.component.replace(".", "_"))(d.area, d.props)
+
+    def line(self, area: Rect, text: str, font, color: str, align: str, x_override: int | None = None,
+             clip: Rect | None = None) -> None:
+        """One line, its capitals centered vertically in area. Clipped to clip (default: area);
+        descenders hang below the capitals, so a line's clip must leave room for them."""
+        width = font.width(text)
+        if x_override is not None:
+            x = x_override
+        elif align == "center":
+            x = area.x + (area.w - width) // 2
+        elif align == "right":
+            x = area.x + area.w - width
+        else:
+            x = area.x
+        top = area.y + (area.h - font.cap_height) // 2
+        font.draw(self.canvas, x, top, text, color, clip or area)
+
+    def text_label(self, area: Rect, p: dict[str, Any]) -> None:
+        text = (p["text"] or "").upper() if p.get("upper") else (p["text"] or "")
+        self.line(area, text, self.fonts[p["font"]], p["color"], p["align"])
+
+    def text_scroll(self, area: Rect, p: dict[str, Any]) -> None:
+        text = p["text"] or ""
+        font = self.fonts[p["font"]]
+        if p["mode"] == "overflow" and font.width(text) <= area.w:
+            self.line(area, text, font, p["color"], p["align"])
+        else:
+            # A moment shortly after the start has scrolled in from the right.
+            self.line(area, text, font, p["color"], "left", x_override=area.x + 4)
+
+    def text_wrap(self, area: Rect, p: dict[str, Any]) -> None:
+        text = p["text"] or ""
+        for role in (p["font"], p["fallback_font"]):
+            font = self.fonts[role]
+            lines = wrap(text, font, area.w)
+            height = (len(lines) - 1) * font.line_height + font.cap_height
+            if len(lines) <= p["max_lines"] and height <= area.h:
+                break
+        top = area.y + (area.h - height) // 2
+        for i, line in enumerate(lines):
+            self.line(Rect(area.x, top + i * font.line_height, area.w, font.cap_height), line, font, p["color"],
+                      p["align"], clip=area)
+
+    def bar_color(self, area: Rect, p: dict[str, Any]) -> None:
+        self.canvas.fill(area, p["color"])
+
+
+def wrap(text: str, font, width: int) -> list[str]:
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if current and font.width(candidate) > width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    return lines + ([current] if current else [])
+
+
+# ---- PNG -------------------------------------------------------------------------------
+
+FINGERPRINT_KEY = "marquee-preview"
+PANEL = 64          # each panel is 64 x 64, scanned 1/32: rows 32 apart light together
+
+
+def fingerprint(canvas: Canvas, draws: list[Draw], title: str) -> str:
+    """A hash of what the preview shows: every lit LED and its color, and every region with
+    its component and inputs. Stored in the PNG, so a check can tell whether the picture
+    still matches the layouts without comparing image bytes (which differ between Pillow
+    and zlib versions)."""
+    import hashlib
+    import json
+
+    shown = {
+        "title": title,
+        "leds": [[y, x, c] for y, row in enumerate(canvas.pixels) for x, c in enumerate(row) if c],
+        "regions": [[d.path, d.component, [d.area.x, d.area.y, d.area.w, d.area.h], d.props] for d in draws],
+    }
+    return hashlib.sha256(json.dumps(shown, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def stored_fingerprint(path: Path) -> str | None:
+    from PIL import Image
+
+    with Image.open(path) as img:
+        return img.text.get(FINGERPRINT_KEY) if hasattr(img, "text") else None
+
+
+def render_png(canvas: Canvas, draws: list[Draw], title: str, out: Path) -> None:
+    from PIL import Image, ImageDraw, ImageFont
+    from PIL.PngImagePlugin import PngInfo
+
+    pitch = 4                       # image pixels per LED
+    margin = 24
+    w, h = canvas.w * pitch, canvas.h * pitch
+    title_h = 34
+    gap = 28
+    width = max(w + 2 * margin, 420)
+    img = Image.new("RGB", (width, title_h + h * 2 + gap + 2 * margin + 18), "#16181d")
+    g = ImageDraw.Draw(img)
+    label = ImageFont.load_default(size=13)
+    small = ImageFont.load_default(size=11)
+
+    g.text((margin, margin - 6), title, fill="#e6e8ee", font=ImageFont.load_default(size=16))
+
+    # The LEDs.
+    top = margin + title_h
+    g.rectangle([margin - 4, top - 4, margin + w + 3, top + h + 3], fill="#050505")
+    for y in range(canvas.h):
+        for x in range(canvas.w):
+            color = canvas.pixels[y][x] or "#1b1b1f"
+            cx, cy = margin + x * pitch, top + y * pitch
+            g.ellipse([cx + 0.4, cy + 0.4, cx + pitch - 0.8, cy + pitch - 0.8], fill=color)
+
+    # The regions, over the panel seams and each panel's row 32.
+    top2 = top + h + gap
+    g.rectangle([margin, top2, margin + w - 1, top2 + h - 1], fill="#0b0c0f")
+    for px in range(PANEL, canvas.w, PANEL):
+        x = margin + px * pitch
+        for y in range(top2, top2 + h, 8):
+            g.line([x, y, x, y + 3], fill="#3a3f4b")
+    for py in range(PANEL // 2, canvas.h, PANEL // 2):
+        y = top2 + py * pitch
+        for x in range(margin, margin + w, 8):
+            g.line([x, y, x + 3, y], fill="#3a3f4b")
+    palette = ["#5ac8fa", "#ffaa28", "#3cdc6e", "#ff6b8b", "#aa96ff", "#f0be50"]
+    for i, d in enumerate(draws):
+        c = palette[i % len(palette)]
+        r = d.area
+        x0, y0 = margin + r.x * pitch, top2 + r.y * pitch
+        x1, y1 = x0 + r.w * pitch - 1, y0 + r.h * pitch - 1
+        g.rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1], outline=c, width=2)
+        text = f"{d.component}  {r.w}x{r.h} @ {r.x},{r.y}"
+        if r.w * pitch > g.textlength(text, font=label) + 12:
+            g.text((x0 + 6, y0 + 5), text, fill=c, font=label)
+        else:
+            g.text((x0 + 4, y0 + 5), d.component.split(".")[-1], fill=c, font=small)
+    g.text((margin, top2 + h + 6), "dotted: panel seams (every 64 px) and each panel's row 32", fill="#6e7387", font=small)
+
+    info = PngInfo()
+    info.add_text(FINGERPRINT_KEY, fingerprint(canvas, draws, title))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out, pnginfo=info)
+
+
+def load_fonts(theme: dict[str, Any], gfx_dir: Path) -> dict[str, GfxFont | BuiltinFont]:
+    fonts: dict[str, GfxFont | BuiltinFont] = {}
+    for role, name in theme["fonts"].items():
+        fonts[role] = BuiltinFont(gfx_dir / "glcdfont.c") if name is None else GfxFont(gfx_dir / "Fonts" / f"{name}.h")
+    return fonts
+
+
+@dataclass
+class Preview:
+    path: Path
+    canvas: Canvas
+    draws: list[Draw]
+    title: str
+
+    @property
+    def fingerprint(self) -> str:
+        return fingerprint(self.canvas, self.draws, self.title)
+
+
+def previews(repo: Repo, out: Path, theme_name: str = "default", gfx_dir: Path | None = None,
+             sizes: list[tuple[int, int]] | None = None) -> list[Preview]:
+    """Every layout, with every example, at every display size (displays.yaml, or sizes)."""
+    gfx_dir = gfx_dir or ARDUINO_GFX
+    if not (gfx_dir / "glcdfont.c").exists():
+        raise FileNotFoundError(f"Adafruit GFX library not found at {gfx_dir} (set ADAFRUIT_GFX_DIR or --gfx)")
+    theme = repo.themes[theme_name]
+    fonts = load_fonts(theme, gfx_dir)
+    found = []
+    for w, h in sizes or repo.display_sizes:
+        for contract in repo.contracts:
+            if contract.layout is None:
+                continue
+            for example, content in contract.examples.items():
+                evaluator = Evaluator(contract, repo, content, theme)
+                evaluator.node(contract.layout["root"], Rect(0, 0, w, h), "root")
+                canvas = Canvas(w, h)
+                painter = Painter(fonts, canvas)
+                for d in evaluator.draws:
+                    painter.paint(d)
+                title = f"{contract.ref}  /  {example}.json  /  {w} x {h}  /  theme {theme_name}"
+                found.append(Preview(out / f"{contract.key}-{example}-{w}x{h}.png", canvas, evaluator.draws, title))
+    return found
+
+
+def generate(repo: Repo, out: Path, theme_name: str = "default", gfx_dir: Path | None = None,
+             sizes: list[tuple[int, int]] | None = None) -> list[Path]:
+    """Writes the previews. With the repository's own sizes, also removes PNGs nothing
+    produces any more (a layout, example or display that's gone)."""
+    wanted = previews(repo, out, theme_name, gfx_dir, sizes)
+    for p in wanted:
+        render_png(p.canvas, p.draws, p.title, p.path)
+    if sizes is None:
+        keep = {p.path for p in wanted}
+        for old in out.glob("*.png"):
+            if old not in keep:
+                old.unlink()
+    return [p.path for p in wanted]
+
+
+def stale(repo: Repo, out: Path, theme_name: str = "default", gfx_dir: Path | None = None) -> list[str]:
+    """Previews that are missing, out of date, or left over."""
+    wanted = previews(repo, out, theme_name, gfx_dir)
+    problems = []
+    for p in wanted:
+        if not p.path.exists():
+            problems.append(f"missing: {p.path.name}")
+        elif stored_fingerprint(p.path) != p.fingerprint:
+            problems.append(f"out of date: {p.path.name}")
+    names = {p.path.name for p in wanted}
+    problems += [f"left over: {old.name}" for old in sorted(out.glob("*.png")) if old.name not in names]
+    return problems

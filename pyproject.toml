@@ -13,6 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+preview = ["Pillow>=11"]   # marquee-templates preview: PNGs of each layout
 
 [project.scripts]
 marquee-templates = "marquee_templates.cli:main"
