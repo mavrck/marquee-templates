@@ -19,7 +19,7 @@ from typing import Any
 
 from . import model
 from .check import flatten_colors
-from .layout import compile_layout
+from .layout import layout_cpp
 from .load import Contract, Repo
 from .names import c_string, camel, constant, hex565, ident, snake
 
@@ -470,7 +470,7 @@ def components_header(repo: Repo) -> str:
             elif type_.endswith("*"):
                 value = "nullptr"
             else:
-                value = "0"
+                value = "{}"   # zero, or the first value of an enum
             fields.append(f"  {type_} {input_name} = {value};{note}")
             if spec.get("nullable") and not type_.endswith("*"):
                 fields.append(f"  bool has_{input_name} = false;")
@@ -567,20 +567,18 @@ def layout_header_name(c: Contract) -> str:
 def layout_header(c: Contract, repo: Repo) -> str:
     ns = f"{ident(c.key)}_v{c.version}"
     where = f"templates/{c.key}/v{c.version}/layout.yaml"
-    compiled = compile_layout(c.layout, c, repo.catalog, where)
-    if compiled.errors:
-        raise ValueError("\n".join(compiled.errors))
-    used = [repo.catalog["components"][name] for name in sorted(compiled.components)]
+    body, components = layout_cpp(c.layout, c, repo.catalog, where)
+    used = [repo.catalog["components"][name] for name in sorted(components)]
     lines = [
         BANNER.format(source=where), "#pragma once", "",
         f'#include "{header_name(c)}"', '#include "mt_components.h"', "",
         "namespace mt {", f"namespace {ns} {{", "",
-        f"// Uses: {', '.join(sorted(compiled.components))}",
+        f"// Uses: {', '.join(sorted(components))}",
         f"constexpr Redraw kRedraw = {redraw_literal(used)};", "",
-        "// Draws the template into area (the whole canvas, usually).",
+        "// Draws the template into area (the whole canvas, usually), choosing the layout for its size.",
         "inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Settings& s, const Frame& frame) {",
         "  (void)c;", "  (void)s;",
-        *compiled.lines,
+        *body,
         "}", "",
         f"}}  // namespace {ns}", "}  // namespace mt", "",
     ]

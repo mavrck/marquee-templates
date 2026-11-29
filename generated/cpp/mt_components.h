@@ -58,6 +58,8 @@ inline void parse(JsonVariantConst v, TextLabelValign& out) {
 struct TextLabelProps {
   const char* text = nullptr;
   Font font = Font::kTiny;
+  Font min_font = {};  // Step down to this font until the text fits (see Fitting text)
+  bool has_min_font = false;
   uint16_t color = theme::kTextPrimary;
   TextLabelAlign align = TextLabelAlign::kLeft;
   TextLabelValign valign = TextLabelValign::kMiddle;
@@ -67,7 +69,7 @@ struct TextLabelProps {
 void draw_text_label(Canvas& canvas, const Rect& area, const TextLabelProps& props, const Frame& frame);
 constexpr ComponentInfo kTextLabelInfo = {"text.label", 1, {false, false, false}};
 
-// ---- text.wrap@1: Word-wrapped text, vertically centered, in the largest font that fits ----
+// ---- text.wrap@1: Word-wrapped text, vertically centered, in the largest font that fits in max_lines ----
 
 enum class TextWrapAlign : uint8_t { kLeft, kCenter, kUnknown };
 inline TextWrapAlign text_wrap_align_from(const char* s) {
@@ -91,7 +93,7 @@ inline void parse(JsonVariantConst v, TextWrapAlign& out) {
 struct TextWrapProps {
   const char* text = nullptr;
   Font font = Font::kSmall;  // Tried first
-  Font fallback_font = Font::kTiny;  // Used when the text doesn't fit in font
+  Font min_font = Font::kTiny;  // The smallest font to step down to (see Fitting text)
   int32_t max_lines = 6;
   uint16_t color = theme::kTextPrimary;
   TextWrapAlign align = TextWrapAlign::kLeft;
@@ -144,6 +146,8 @@ struct TextScrollProps {
   const char* text = nullptr;
   int32_t speed_px_s = 40;
   Font font = Font::kLarge;
+  Font min_font = {};  // Step down to this font until the text fits. In overflow mode, the largest font in which the text fits the width stays still; if none does, the largest that fits the height scrolls. In always mode, only the height counts.
+  bool has_min_font = false;
   uint16_t color = theme::kTextPrimary;
   TextScrollMode mode = TextScrollMode::kAlways;  // overflow scrolls only text that doesn't fit; text that fits stays still
   TextScrollAlign align = TextScrollAlign::kCenter;  // Where text that fits sits in overflow mode
@@ -176,7 +180,7 @@ inline void parse(JsonVariantConst v, TextRelativeTimeAlign& out) {
 }
 
 struct TextRelativeTimeProps {
-  int64_t at = 0;
+  int64_t at = {};
   Font font = Font::kTiny;
   uint16_t color = theme::kTextMuted;
   TextRelativeTimeAlign align = TextRelativeTimeAlign::kLeft;
@@ -241,7 +245,7 @@ inline void parse(JsonVariantConst v, TemperatureAlign& out) {
 }
 
 struct TemperatureProps {
-  int32_t value = 0;  // Null draws "--"
+  int32_t value = {};  // Null draws "--"
   bool has_value = false;
   TemperatureUnit unit = TemperatureUnit::kF;
   Font font = Font::kXlarge;
@@ -378,7 +382,7 @@ constexpr ComponentInfo kImageAssetInfo = {"image.asset", 1, {false, false, fals
 // ---- bar.timer@1: A bar that fills over duration_ms from when its parent started ----
 
 struct BarTimerProps {
-  int32_t duration_ms = 0;
+  int32_t duration_ms = {};
   uint16_t color = theme::kAccent;
   uint16_t track_color = theme::kTrack;
 };

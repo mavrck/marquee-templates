@@ -1,10 +1,14 @@
 # Your own text scrolling across, with an optional title above it.
 #
+# Wide (one to four panels in a row):
+#
 #   +----------------------------------------------------------------+
-#   |  WELCOME                                                       |  rows 0-31: title, medium, title_color
+#   |  WELCOME                                                       |  top half: title, title_color
 #   |                                                                |
-#   |   ...sign in at the front desk. Wi-Fi: Guest / password  <--   |  rows 32-63: text, large, scrolling
+#   |   ...sign in at the front desk. Wi-Fi: Guest / password  <--   |  bottom half: text, scrolling
 #   +----------------------------------------------------------------+
+#
+# Square: a band for the title, and the text much larger below it.
 
 schema: 1
 template: message.scroll@1
@@ -12,8 +16,7 @@ reference: [256, 64]        # the size the checker lays this out at; regions str
 
 root:
   stack:
-    # With a title: title in the top half, text scrolling in the bottom half, so the
-    # moving text never crosses row 32 (the 1/32-scan split).
+    # With a title: title in the top half, text scrolling in the bottom half.
     - when: content.title
       column:
         - size: 50%
@@ -21,11 +24,13 @@ root:
           text.label:
             text: $content.title
             font: medium
+            min_font: tiny
             color: $settings.title_color
         - size: 50%
           text.scroll:
             text: $content.text
             font: large
+            min_font: small
             color: $settings.text_color
             speed_px_s: $settings.speed_px_s
 
@@ -35,5 +40,33 @@ root:
       text.scroll:
         text: $content.text
         font: xlarge
+        min_font: small
         color: $settings.text_color
         speed_px_s: $settings.speed_px_s
+
+variants:
+  - name: Square
+    match: { min_height: 128 }
+    root:
+      stack:
+        - when: content.title
+          column:
+            - size: 40
+              padding: [0, 6]
+              text.label:
+                text: $content.title
+                font: large
+                min_font: tiny
+                color: $settings.title_color
+            - text.scroll:
+                text: $content.text
+                font: huge
+                min_font: large
+                color: $settings.text_color
+                speed_px_s: $settings.speed_px_s
+        - unless: content.title
+          text.scroll:
+            text: $content.text
+            font: huge
+            color: $settings.text_color
+            speed_px_s: $settings.speed_px_s

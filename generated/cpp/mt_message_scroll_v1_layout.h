@@ -12,39 +12,87 @@ namespace message_scroll_v1 {
 // Uses: text.label, text.scroll
 constexpr Redraw kRedraw = {false, true, true};
 
-// Draws the template into area (the whole canvas, usually).
+// Draws the template into area (the whole canvas, usually), choosing the layout for its size.
 inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Settings& s, const Frame& frame) {
   (void)c;
   (void)s;
-  {
-    if ((c.has_title && c.title[0] != '\0')) {
-      static constexpr Size sizes2[] = {{SizeKind::kPercent, 50}, {SizeKind::kPercent, 50}};
-      Rect r1[2];
-      split(area, false, 0, sizes2, 2, r1);
-      {
-        const Rect r3 = inset(r1[0], 0, 6, 0, 6);
-        TextLabelProps p;
-        p.text = c.title;
-        p.font = Font::kMedium;
-        p.color = s.title_color;
-        draw_text_label(canvas, r3, p, frame);
+  // variants[0].root: Square
+  if (area.h >= 128) {
+    {
+      if ((c.has_title && c.title[0] != '\0')) {
+        static constexpr Size sizes2[] = {{SizeKind::kPx, 40}, {SizeKind::kFill, 1}};
+        Rect r1[2];
+        split(area, false, 0, sizes2, 2, r1);
+        {
+          const Rect r3 = inset(r1[0], 0, 6, 0, 6);
+          TextLabelProps p;
+          p.text = c.title;
+          p.font = Font::kLarge;
+          p.min_font = Font::kTiny;
+          p.has_min_font = true;
+          p.color = s.title_color;
+          draw_text_label(canvas, r3, p, frame);
+        }
+        {
+          TextScrollProps p;
+          p.text = c.text;
+          p.speed_px_s = s.speed_px_s;
+          p.font = Font::kHuge;
+          p.min_font = Font::kLarge;
+          p.has_min_font = true;
+          p.color = s.text_color;
+          draw_text_scroll(canvas, r1[1], p, frame);
+        }
       }
-      {
+      if (!(c.has_title && c.title[0] != '\0')) {
         TextScrollProps p;
         p.text = c.text;
         p.speed_px_s = s.speed_px_s;
-        p.font = Font::kLarge;
+        p.font = Font::kHuge;
         p.color = s.text_color;
-        draw_text_scroll(canvas, r1[1], p, frame);
+        draw_text_scroll(canvas, area, p, frame);
       }
     }
-    if (!(c.has_title && c.title[0] != '\0')) {
-      TextScrollProps p;
-      p.text = c.text;
-      p.speed_px_s = s.speed_px_s;
-      p.font = Font::kXlarge;
-      p.color = s.text_color;
-      draw_text_scroll(canvas, area, p, frame);
+    return;
+  }
+  // The default layout.
+  {
+    {
+      if ((c.has_title && c.title[0] != '\0')) {
+        static constexpr Size sizes2[] = {{SizeKind::kPercent, 50}, {SizeKind::kPercent, 50}};
+        Rect r1[2];
+        split(area, false, 0, sizes2, 2, r1);
+        {
+          const Rect r3 = inset(r1[0], 0, 6, 0, 6);
+          TextLabelProps p;
+          p.text = c.title;
+          p.font = Font::kMedium;
+          p.min_font = Font::kTiny;
+          p.has_min_font = true;
+          p.color = s.title_color;
+          draw_text_label(canvas, r3, p, frame);
+        }
+        {
+          TextScrollProps p;
+          p.text = c.text;
+          p.speed_px_s = s.speed_px_s;
+          p.font = Font::kLarge;
+          p.min_font = Font::kSmall;
+          p.has_min_font = true;
+          p.color = s.text_color;
+          draw_text_scroll(canvas, r1[1], p, frame);
+        }
+      }
+      if (!(c.has_title && c.title[0] != '\0')) {
+        TextScrollProps p;
+        p.text = c.text;
+        p.speed_px_s = s.speed_px_s;
+        p.font = Font::kXlarge;
+        p.min_font = Font::kSmall;
+        p.has_min_font = true;
+        p.color = s.text_color;
+        draw_text_scroll(canvas, area, p, frame);
+      }
     }
   }
 }

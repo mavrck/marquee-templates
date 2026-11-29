@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from .check import flatten_colors
-from .layout import CONTAINERS, PLACEMENT, Rect, parse_padding, parse_size, split
+from .layout import CONTAINERS, PLACEMENT, Rect, parse_padding, parse_size, select, split
 from .load import Contract, Repo
 
 ARDUINO_GFX = Path.home() / "Documents" / "Arduino" / "libraries" / "Adafruit_GFX_Library"
@@ -37,6 +37,8 @@ class GfxFont:
         first, last, y_advance = re.search(r"0x([0-9A-Fa-f]+),\s*0x([0-9A-Fa-f]+),\s*(\d+)\s*\}\s*;", text).groups()
         self.first, self.last, self.line_height = int(first, 16), int(last, 16), int(y_advance)
         self.cap_height = self.glyph("H")[2]
+        # How far glyphs reach below the baseline (the tails of g, p, y).
+        self.descent = max(0, max(dy + h for _, _, h, _, _, dy in self.glyphs))
 
     def glyph(self, ch: str) -> tuple[int, ...]:
         code = ord(ch)
@@ -69,6 +71,7 @@ class BuiltinFont:
 
     line_height = 8
     cap_height = 7
+    descent = 1
 
     def __init__(self, path: Path):
         text = path.read_text(encoding="latin-1")
@@ -180,17 +183,32 @@ class Evaluator:
 # ---- Reference drawings of each component ----------------------------------------------
 
 class Painter:
-    def __init__(self, fonts: dict[str, GfxFont | BuiltinFont], canvas: Canvas):
+    """Draws components following the rules in components.yaml (Fitting text)."""
+
+    LINE_GAP = 2
+
+    def __init__(self, fonts: dict[str, GfxFont | BuiltinFont], canvas: Canvas, roles: list[str]):
         self.fonts = fonts
         self.canvas = canvas
+        self.roles = roles            # small to large, as in components.yaml
 
     def paint(self, d: Draw) -> None:
         getattr(self, d.component.replace(".", "_"))(d.area, d.props)
 
+    def candidates(self, font: str, min_font: str | None) -> list[str]:
+        """From font down to min_font (just font without one)."""
+        if min_font is None or self.roles.index(min_font) >= self.roles.index(font):
+            return [font]
+        return list(reversed(self.roles[self.roles.index(min_font):self.roles.index(font) + 1]))
+
+    @staticmethod
+    def fits_height(font, h: int) -> bool:
+        return font.cap_height + font.descent <= h
+
     def line(self, area: Rect, text: str, font, color: str, align: str, x_override: int | None = None,
              clip: Rect | None = None) -> None:
-        """One line, its capitals centered vertically in area. Clipped to clip (default: area);
-        descenders hang below the capitals, so a line's clip must leave room for them."""
+        """One line, its capitals centered vertically in area, moved up if needed so the
+        descent stays inside. Clipped to clip (default: area)."""
         width = font.width(text)
         if x_override is not None:
             x = x_override
@@ -201,33 +219,43 @@ class Painter:
         else:
             x = area.x
         top = area.y + (area.h - font.cap_height) // 2
+        top = max(area.y, min(top, area.y + area.h - font.cap_height - font.descent))
         font.draw(self.canvas, x, top, text, color, clip or area)
 
     def text_label(self, area: Rect, p: dict[str, Any]) -> None:
         text = (p["text"] or "").upper() if p.get("upper") else (p["text"] or "")
-        self.line(area, text, self.fonts[p["font"]], p["color"], p["align"])
+        roles = self.candidates(p["font"], p.get("min_font"))
+        role = next((r for r in roles if self.fits_height(self.fonts[r], area.h)
+                     and self.fonts[r].width(text) <= area.w), roles[-1])
+        self.line(area, text, self.fonts[role], p["color"], p["align"])
 
     def text_scroll(self, area: Rect, p: dict[str, Any]) -> None:
         text = p["text"] or ""
-        font = self.fonts[p["font"]]
-        if p["mode"] == "overflow" and font.width(text) <= area.w:
-            self.line(area, text, font, p["color"], p["align"])
-        else:
-            # A moment shortly after the start has scrolled in from the right.
-            self.line(area, text, font, p["color"], "left", x_override=area.x + 4)
+        roles = self.candidates(p["font"], p.get("min_font"))
+        tall_enough = [r for r in roles if self.fits_height(self.fonts[r], area.h)] or [roles[-1]]
+        if p["mode"] == "overflow":
+            still = next((r for r in tall_enough if self.fonts[r].width(text) <= area.w), None)
+            if still:
+                self.line(area, text, self.fonts[still], p["color"], p["align"])
+                return
+        # A moment shortly after the start has scrolled in from the right.
+        self.line(area, text, self.fonts[tall_enough[0]], p["color"], "left", x_override=area.x + 4)
 
     def text_wrap(self, area: Rect, p: dict[str, Any]) -> None:
         text = p["text"] or ""
-        for role in (p["font"], p["fallback_font"]):
+        roles = self.candidates(p["font"], p["min_font"])
+        for role in roles:
             font = self.fonts[role]
             lines = wrap(text, font, area.w)
-            height = (len(lines) - 1) * font.line_height + font.cap_height
-            if len(lines) <= p["max_lines"] and height <= area.h:
+            height = len(lines) * (font.cap_height + font.descent) + (len(lines) - 1) * self.LINE_GAP
+            if (len(lines) <= p["max_lines"] and height <= area.h
+                    and all(font.width(line) <= area.w for line in lines)):
                 break
+        pitch = font.cap_height + font.descent + self.LINE_GAP
         top = area.y + (area.h - height) // 2
         for i, line in enumerate(lines):
-            self.line(Rect(area.x, top + i * font.line_height, area.w, font.cap_height), line, font, p["color"],
-                      p["align"], clip=area)
+            row = Rect(area.x, top + i * pitch, area.w, font.cap_height + font.descent)
+            self.line(row, line, font, p["color"], p["align"], clip=area)
 
     def bar_color(self, area: Rect, p: dict[str, Any]) -> None:
         self.canvas.fill(area, p["color"])
@@ -284,13 +312,17 @@ def render_png(canvas: Canvas, draws: list[Draw], title: str, out: Path) -> None
     w, h = canvas.w * pitch, canvas.h * pitch
     title_h = 34
     gap = 28
-    width = max(w + 2 * margin, 420)
-    img = Image.new("RGB", (width, title_h + h * 2 + gap + 2 * margin + 18), "#16181d")
-    g = ImageDraw.Draw(img)
+    heading = ImageFont.load_default(size=16)
     label = ImageFont.load_default(size=13)
     small = ImageFont.load_default(size=11)
+    line_h = 18
+    legend_h = 10 + line_h * len(draws) + 18
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    width = max(w + 2 * margin, int(probe.textlength(title, font=heading)) + 2 * margin, 420)
+    img = Image.new("RGB", (width, title_h + h * 2 + gap + 2 * margin + legend_h), "#16181d")
+    g = ImageDraw.Draw(img)
 
-    g.text((margin, margin - 6), title, fill="#e6e8ee", font=ImageFont.load_default(size=16))
+    g.text((margin, margin - 6), title, fill="#e6e8ee", font=heading)
 
     # The LEDs.
     top = margin + title_h
@@ -319,12 +351,19 @@ def render_png(canvas: Canvas, draws: list[Draw], title: str, out: Path) -> None
         x0, y0 = margin + r.x * pitch, top2 + r.y * pitch
         x1, y1 = x0 + r.w * pitch - 1, y0 + r.h * pitch - 1
         g.rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1], outline=c, width=2)
-        text = f"{d.component}  {r.w}x{r.h} @ {r.x},{r.y}"
-        if r.w * pitch > g.textlength(text, font=label) + 12:
-            g.text((x0 + 6, y0 + 5), text, fill=c, font=label)
-        else:
-            g.text((x0 + 4, y0 + 5), d.component.split(".")[-1], fill=c, font=small)
-    g.text((margin, top2 + h + 6), "dotted: panel seams (every 64 px) and each panel's row 32", fill="#6e7387", font=small)
+        # Name the region inside its box when there's room; the legend lists every region.
+        if r.h * pitch >= 22 and r.w * pitch > g.textlength(d.component, font=label) + 12:
+            g.text((x0 + 6, y0 + 5), d.component, fill=c, font=label)
+
+    # The legend.
+    y = top2 + h + 10
+    for i, d in enumerate(draws):
+        c = palette[i % len(palette)]
+        r = d.area
+        g.rectangle([margin, y + 4, margin + 9, y + 13], fill=c)
+        g.text((margin + 16, y + 1), f"{d.component}   {r.w} x {r.h} at {r.x}, {r.y}", fill=c, font=label)
+        y += line_h
+    g.text((margin, y + 2), "dotted: panel seams (every 64 px) and each panel's row 32", fill="#6e7387", font=small)
 
     info = PngInfo()
     info.add_text(FINGERPRINT_KEY, fingerprint(canvas, draws, title))
@@ -366,9 +405,10 @@ def previews(repo: Repo, out: Path, theme_name: str = "default", gfx_dir: Path |
                 continue
             for example, content in contract.examples.items():
                 evaluator = Evaluator(contract, repo, content, theme)
-                evaluator.node(contract.layout["root"], Rect(0, 0, w, h), "root")
+                label, root = select(contract.layout, w, h)
+                evaluator.node(root, Rect(0, 0, w, h), label)
                 canvas = Canvas(w, h)
-                painter = Painter(fonts, canvas)
+                painter = Painter(fonts, canvas, repo.catalog["fonts"])
                 for d in evaluator.draws:
                     painter.paint(d)
                 title = f"{contract.ref}  /  {example}.json  /  {w} x {h}  /  theme {theme_name}"

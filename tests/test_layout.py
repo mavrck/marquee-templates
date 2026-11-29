@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from marquee_templates.layout import Rect, compile_layout, split
+from marquee_templates.layout import Rect, check_layout, compile_layout, layout_cpp, select, split
 from marquee_templates.load import load_repo
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,7 +59,7 @@ def test_a_literal_out_of_range():
 
 def test_a_region_too_small_for_its_component():
     root = {"row": [{"size": 250, "bar.color": {}}, {"text.wrap": {"text": "$content.title"}}]}
-    assert "6 x 64 at the reference size is smaller than text.wrap's minimum 32 x 16" in errors(ALERT, root)
+    assert "at 256 x 64: 6 x 64 is smaller than text.wrap's minimum 32 x 16" in errors(ALERT, root)
 
 
 def test_fixed_sizes_that_do_not_fit():
@@ -91,3 +91,43 @@ def test_a_layout_must_name_its_own_template(tmp_path):
     layout["template"] = "message.scroll@1"
     path.write_text(yaml.safe_dump(layout))
     assert any("but it sits next to alert@1" in p for p in check(load_repo(tmp_path)))
+
+
+# ---- Variants by display size ----
+
+def test_the_first_matching_variant_is_drawn_otherwise_the_root():
+    layout = ALERT.layout
+    assert select(layout, 64, 64)[0] == "variants[0].root"      # one panel
+    assert select(layout, 128, 128)[0] == "variants[1].root"    # square
+    for w in (128, 192, 256):
+        assert select(layout, w, 64)[0] == "root"
+
+
+def test_every_display_size_is_checked():
+    layout = {"schema": 1, "template": "alert@1", "reference": [256, 64],
+              "root": {"row": [{"size": 200, "bar.color": {}}, {"text.wrap": {"text": "$content.title"}}]}}
+    found = "\n".join(check_layout(layout, ALERT, REPO.catalog, "test", [(256, 64), (128, 64)]))
+    assert "at 128 x 64: fixed sizes and gaps (200 px) are more than the 128 px available" in found
+    assert "at 256 x 64" not in found
+
+
+def test_a_variant_no_display_size_uses_is_reported():
+    layout = {"schema": 1, "template": "alert@1", "reference": [256, 64], "root": {"bar.color": {}},
+              "variants": [{"match": {"min_width": 1000}, "root": {"bar.color": {}}}]}
+    assert any("no display size in displays.yaml uses this variant" in e
+               for e in check_layout(layout, ALERT, REPO.catalog, "test", [(256, 64)]))
+
+
+def test_variants_become_branches_on_the_area_size():
+    lines, components = layout_cpp(ALERT.layout, ALERT, REPO.catalog, "test")
+    code = "\n".join(lines)
+    assert "if (area.w <= 64) {" in code and "if (area.h >= 128) {" in code
+    assert code.index("area.w <= 64") < code.index("area.h >= 128") < code.index("The default layout")
+    assert {"bar.color", "text.scroll", "text.wrap"} == components
+
+
+def test_a_literal_for_a_nullable_input_sets_its_flag():
+    lines, _ = layout_cpp(MESSAGE.layout, MESSAGE, REPO.catalog, "test")
+    code = "\n".join(lines)
+    assert "p.min_font = Font::kTiny;\n" in code.replace("          ", "")
+    assert code.count("p.has_min_font = true;") == code.count("p.min_font = ")

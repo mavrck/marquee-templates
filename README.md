@@ -140,14 +140,38 @@ root:
           text.wrap: { text: $content.title, font: xlarge, fallback_font: large, max_lines: 2, color: $content.color }
 ```
 
+A layout can have **variants** for other display sizes. Each has a `match` on the display's
+size (`min_width`, `max_width`, `min_height`, `max_height`) and its own `root`; the first
+that matches is drawn, otherwise the default `root`:
+
+```yaml
+variants:
+  - name: One panel
+    match: { max_width: 64 }          # 64 x 64: the color bar runs across the top instead
+    root:
+      column:
+        - size: 4
+          bar.color: { color: $content.color }
+        - ...
+  - name: Square
+    match: { min_height: 128 }        # 128 x 128
+    root: ...
+```
+
+Text components can **fit their text**: with a `min_font`, they step down from `font` to
+`min_font` until it fits (the rules are at the top of `components.yaml`), so the same
+layout works on two panels and on four.
+
 Anything without `$` is a literal (`font: medium`, `align: left`; `$$` for a literal `$`).
 Inputs a layout leaves out take the catalog's default or the theme's color. Conditions are
 deliberately small: anything more belongs in a component.
 
-The checker lays every layout out at its reference size and reports unknown components or
+The checker lays every layout out at its reference size and at every size in
+`displays.yaml` (with the variant drawn at each), and reports unknown components or
 inputs, missing required inputs, references to fields that don't exist, bindings of the
 wrong type (including a value that can be null going to an input that can't), literals
-out of range, and regions smaller than their component's minimum. Rows and columns are
+out of range, regions smaller than their component's minimum, and variants no display
+size uses. Rows and columns are
 divided the same way in Python and C++ (`mt::split`), and a test checks the two agree.
 
 ### Themes
@@ -247,10 +271,6 @@ skipped if they aren't there.
 
 ## Not here yet
 
-- **Layouts for each display size.** Every layout is drawn at every size in
-  `displays.yaml`, but they were designed for 256 x 64: on one panel (64 x 64) titles no
-  longer fit, and on 128 x 128 the text is small in a lot of space. Layouts need a way to
-  vary by size, and text that picks the largest font that fits.
 - **Layouts for the other five templates**, which also need a `repeat` container (one copy
   per city, day or site) and `sequence` (headlines one at a time).
 - **PHP** for the API. It may need nothing more than `templates.json`.

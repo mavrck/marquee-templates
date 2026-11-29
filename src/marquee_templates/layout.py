@@ -91,9 +91,15 @@ class Compiled:
 
 
 class LayoutCompiler:
-    def __init__(self, layout: dict[str, Any], content: model.Object, settings: model.Object,
-                 catalog: dict[str, Any], where: str):
-        self.layout = layout
+    """Compiles one tree (the root or a variant's) at one size. With check_sizes, also
+    reports regions that don't fit at that size."""
+
+    def __init__(self, root: dict[str, Any], label: str, size: tuple[int, int], check_sizes: bool,
+                 content: model.Object, settings: model.Object, catalog: dict[str, Any], where: str):
+        self.root = root
+        self.label = label
+        self.size = size
+        self.check_sizes = check_sizes
         self.content = content
         self.settings = settings
         self.catalog = catalog
@@ -104,13 +110,16 @@ class LayoutCompiler:
     def error(self, path: str, message: str) -> None:
         self.out.errors.append(f"{self.where}: {path}: {message}")
 
-    def compile(self) -> Compiled:
-        w, h = self.layout["reference"]
-        root = self.layout["root"]
-        for key in ("size",):
-            if key in root:
-                self.error("root", f"{key} has no effect on the root")
-        self.node(root, "root", "area", Rect(0, 0, w, h), 1)
+    def size_error(self, path: str, message: str) -> None:
+        if self.check_sizes:
+            w, h = self.size
+            self.error(path, f"at {w} x {h}: {message}")
+
+    def compile(self, depth: int = 1) -> Compiled:
+        w, h = self.size
+        if "size" in self.root:
+            self.error(self.label, "size has no effect on the root")
+        self.node(self.root, self.label, "area", Rect(0, 0, w, h), depth)
         return self.out
 
     # ---- Data references -------------------------------------------------------------
@@ -232,7 +241,7 @@ class LayoutCompiler:
                 fixed = sum(v for k, v in sizes if k == "px")
                 length = rect.w if horizontal else rect.h
                 if fixed + gap * (len(children) - 1) > length:
-                    self.error(path, f"fixed sizes and gaps ({fixed + gap * (len(children) - 1)} px) are more than the {length} px available")
+                    self.size_error(path, f"fixed sizes and gaps ({fixed + gap * (len(children) - 1)} px) are more than the {length} px available")
                 rects = split(rect, horizontal, gap, sizes)
                 var = self.fresh("r")
                 sizes_var = self.fresh("sizes")
@@ -266,7 +275,7 @@ class LayoutCompiler:
         if "min" in size:
             mw, mh = size["min"]
             if rect.w < mw or rect.h < mh:
-                self.error(path, f"{rect.w} x {rect.h} at the reference size is smaller than {name}'s minimum {mw} x {mh}")
+                self.size_error(path, f"{rect.w} x {rect.h} is smaller than {name}'s minimum {mw} x {mh}")
 
         base = camel(name)
         lines = self.out.lines
@@ -283,6 +292,14 @@ class LayoutCompiler:
         lines.append(f"{pad}draw_{ident(name)}(canvas, {rect_var}, p, frame);")
 
     def assign(self, base: str, name: str, spec: dict[str, Any], value: Any, path: str) -> list[str]:
+        lines = self.assign_value(base, name, spec, value, path)
+        # A nullable input stored by value (not a pointer) has a has_<name> flag to set.
+        pointer = spec["type"] in ("string", "tz", "date", "asset")
+        if lines and spec.get("nullable") and not pointer and not any(f"p.has_{name}" in line for line in lines):
+            lines.append(f"p.has_{name} = true;")
+        return lines
+
+    def assign_value(self, base: str, name: str, spec: dict[str, Any], value: Any, path: str) -> list[str]:
         kind = spec["type"]
         target = f"p.{name}"
         if isinstance(value, str) and value.startswith("$") and not value.startswith("$$"):
@@ -402,10 +419,91 @@ def describe(node: model.Node) -> str:
     return {"Enum": "an enum", "Object": "an object", "Array": "a list", "Map": "a keyed list"}.get(type(node).__name__, "a value")
 
 
-def compile_layout(layout: dict[str, Any], contract, catalog: dict[str, Any], where: str) -> Compiled:
+# ---- Variants by display size -------------------------------------------------------
+
+def match_holds(match: dict[str, int], w: int, h: int) -> bool:
+    return (w >= match.get("min_width", 0) and w <= match.get("max_width", 1 << 30)
+            and h >= match.get("min_height", 0) and h <= match.get("max_height", 1 << 30))
+
+
+def match_cpp(match: dict[str, int]) -> str:
+    parts = []
+    for key, op, side in (("min_width", ">=", "w"), ("max_width", "<=", "w"),
+                          ("min_height", ">=", "h"), ("max_height", "<=", "h")):
+        if key in match:
+            parts.append(f"area.{side} {op} {match[key]}")
+    return " && ".join(parts)
+
+
+def trees(layout: dict[str, Any]) -> list[tuple[str, dict[str, Any], dict[str, int] | None]]:
+    """(label, root, match) for every variant, then the root (match None)."""
+    out = [(f"variants[{i}].root", v["root"], v["match"]) for i, v in enumerate(layout.get("variants", []))]
+    return out + [("root", layout["root"], None)]
+
+
+def select(layout: dict[str, Any], w: int, h: int) -> tuple[str, dict[str, Any]]:
+    """The tree drawn at this size: the first variant that matches, otherwise the root."""
+    for label, root, match in trees(layout):
+        if match is None or match_holds(match, w, h):
+            return label, root
+    raise AssertionError("unreachable: the root always matches")
+
+
+def _models(contract) -> tuple[model.Object, model.Object]:
     content = model.build(contract.data["content"], contract.defs)
     settings = model.Object(fields=[
         (name, model.build(s["schema"], contract.defs, f"settings.{name}"))
         for name, s in contract.device_settings.items()
     ])
-    return LayoutCompiler(layout, content, settings, catalog, where).compile()
+    return content, settings
+
+
+def compile_layout(layout: dict[str, Any], contract, catalog: dict[str, Any], where: str,
+                   size: tuple[int, int] | None = None) -> Compiled:
+    """The tree drawn at size (default: the reference size), checked at that size."""
+    w, h = size or tuple(layout["reference"])
+    label, root = select(layout, w, h)
+    content, settings = _models(contract)
+    return LayoutCompiler(root, label, (w, h), True, content, settings, catalog, where).compile()
+
+
+def check_layout(layout: dict[str, Any], contract, catalog: dict[str, Any], where: str,
+                 sizes: list[tuple[int, int]]) -> list[str]:
+    """Every tree's bindings, and the tree drawn at each display size (and the reference
+    size) laid out at that size."""
+    content, settings = _models(contract)
+    errors: list[str] = []
+    for label, root, _ in trees(layout):
+        errors += LayoutCompiler(root, label, tuple(layout["reference"]), False, content, settings, catalog, where).compile().errors
+    for w, h in [tuple(layout["reference"]), *sizes]:
+        errors += compile_layout(layout, contract, catalog, where, (w, h)).errors
+    unused = [label for label, _, match in trees(layout)
+              if match is not None and not any(select(layout, w, h)[0] == label for w, h in sizes)]
+    errors += [f"{where}: {label}: no display size in displays.yaml uses this variant" for label in unused]
+    return list(dict.fromkeys(errors))
+
+
+def layout_cpp(layout: dict[str, Any], contract, catalog: dict[str, Any], where: str) -> tuple[list[str], set[str]]:
+    """The body of draw(): a branch per variant, then the root."""
+    content, settings = _models(contract)
+    lines: list[str] = []
+    components: set[str] = set()
+    for label, root, match in trees(layout):
+        compiled = LayoutCompiler(root, label, tuple(layout["reference"]), False,
+                                  content, settings, catalog, where).compile(depth=2)
+        if compiled.errors:
+            raise ValueError("\n".join(compiled.errors))
+        components |= compiled.components
+        name = next((v.get("name") for v in layout.get("variants", []) if v["root"] is root), None)
+        if match is None:
+            lines.append("  // The default layout." if layout.get("variants") else "  // The layout.")
+            lines.append("  {")
+            lines += compiled.lines
+            lines.append("  }")
+        else:
+            lines.append(f"  // {label}{': ' + name if name else ''}")
+            lines.append(f"  if ({match_cpp(match)}) {{")
+            lines += compiled.lines
+            lines.append("    return;")
+            lines.append("  }")
+    return lines, components

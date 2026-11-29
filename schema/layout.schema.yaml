@@ -19,6 +19,27 @@ properties:
     minItems: 2
     maxItems: 2
   root: { $ref: '#/$defs/node' }
+  variants:
+    description: >-
+      Other trees for other display sizes. The first whose match holds is drawn; if none
+      does, root is.
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [match, root]
+      properties:
+        name: { type: string }
+        match:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            min_width: { type: integer, minimum: 1 }
+            max_width: { type: integer, minimum: 1 }
+            min_height: { type: integer, minimum: 1 }
+            max_height: { type: integer, minimum: 1 }
+        root: { $ref: '#/$defs/node' }
 $defs:
   node:
     type: object

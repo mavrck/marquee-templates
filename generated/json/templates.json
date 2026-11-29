@@ -2690,7 +2690,7 @@
     },
     "text.wrap": {
       "version": 1,
-      "summary": "Word-wrapped text, vertically centered, in the largest font that fits"
+      "summary": "Word-wrapped text, vertically centered, in the largest font that fits in max_lines"
     },
     "text.scroll": {
       "version": 1,

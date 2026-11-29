@@ -12,51 +12,155 @@ namespace alert_v1 {
 // Uses: bar.color, text.scroll, text.wrap
 constexpr Redraw kRedraw = {false, true, true};
 
-// Draws the template into area (the whole canvas, usually).
+// Draws the template into area (the whole canvas, usually), choosing the layout for its size.
 inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Settings& s, const Frame& frame) {
   (void)c;
   (void)s;
-  {
-    static constexpr Size sizes2[] = {{SizeKind::kPx, 6}, {SizeKind::kFill, 1}};
-    Rect r1[2];
-    split(area, true, 0, sizes2, 2, r1);
+  // variants[0].root: One panel
+  if (area.w <= 64) {
     {
-      BarColorProps p;
-      p.color = c.color;
-      draw_bar_color(canvas, r1[0], p, frame);
-    }
-    {
-      const Rect r3 = inset(r1[1], 0, 0, 0, 6);
-      if ((c.has_message && c.message[0] != '\0')) {
-        static constexpr Size sizes5[] = {{SizeKind::kPercent, 50}, {SizeKind::kPercent, 50}};
-        Rect r4[2];
-        split(r3, false, 0, sizes5, 2, r4);
-        {
-          TextScrollProps p;
+      static constexpr Size sizes2[] = {{SizeKind::kPx, 4}, {SizeKind::kFill, 1}};
+      Rect r1[2];
+      split(area, false, 0, sizes2, 2, r1);
+      {
+        BarColorProps p;
+        p.color = c.color;
+        draw_bar_color(canvas, r1[0], p, frame);
+      }
+      {
+        const Rect r3 = inset(r1[1], 2, 2, 0, 2);
+        if ((c.has_message && c.message[0] != '\0')) {
+          static constexpr Size sizes5[] = {{SizeKind::kPercent, 50}, {SizeKind::kPercent, 50}};
+          Rect r4[2];
+          split(r3, false, 0, sizes5, 2, r4);
+          {
+            TextScrollProps p;
+            p.text = c.title;
+            p.font = Font::kLarge;
+            p.min_font = Font::kTiny;
+            p.has_min_font = true;
+            p.color = c.color;
+            p.mode = TextScrollMode::kOverflow;
+            p.align = TextScrollAlign::kCenter;
+            draw_text_scroll(canvas, r4[0], p, frame);
+          }
+          {
+            TextScrollProps p;
+            p.text = c.message;
+            p.font = Font::kMedium;
+            draw_text_scroll(canvas, r4[1], p, frame);
+          }
+        }
+        if (!(c.has_message && c.message[0] != '\0')) {
+          TextWrapProps p;
           p.text = c.title;
           p.font = Font::kLarge;
+          p.min_font = Font::kTiny;
+          p.max_lines = 4;
           p.color = c.color;
-          p.mode = TextScrollMode::kOverflow;
-          p.align = TextScrollAlign::kLeft;
-          draw_text_scroll(canvas, r4[0], p, frame);
-        }
-        {
-          TextScrollProps p;
-          p.text = c.message;
-          p.font = Font::kMedium;
-          p.mode = TextScrollMode::kOverflow;
-          p.align = TextScrollAlign::kLeft;
-          draw_text_scroll(canvas, r4[1], p, frame);
+          p.align = TextWrapAlign::kCenter;
+          draw_text_wrap(canvas, r3, p, frame);
         }
       }
-      if (!(c.has_message && c.message[0] != '\0')) {
-        TextWrapProps p;
-        p.text = c.title;
-        p.font = Font::kXlarge;
-        p.fallback_font = Font::kLarge;
-        p.max_lines = 2;
+    }
+    return;
+  }
+  // variants[1].root: Square
+  if (area.h >= 128) {
+    {
+      static constexpr Size sizes2[] = {{SizeKind::kPx, 6}, {SizeKind::kFill, 1}};
+      Rect r1[2];
+      split(area, false, 0, sizes2, 2, r1);
+      {
+        BarColorProps p;
         p.color = c.color;
-        draw_text_wrap(canvas, r3, p, frame);
+        draw_bar_color(canvas, r1[0], p, frame);
+      }
+      {
+        const Rect r3 = inset(r1[1], 4, 4, 0, 4);
+        if ((c.has_message && c.message[0] != '\0')) {
+          static constexpr Size sizes5[] = {{SizeKind::kPercent, 50}, {SizeKind::kPercent, 50}};
+          Rect r4[2];
+          split(r3, false, 0, sizes5, 2, r4);
+          {
+            TextWrapProps p;
+            p.text = c.title;
+            p.font = Font::kXlarge;
+            p.min_font = Font::kSmall;
+            p.max_lines = 2;
+            p.color = c.color;
+            draw_text_wrap(canvas, r4[0], p, frame);
+          }
+          {
+            TextScrollProps p;
+            p.text = c.message;
+            p.font = Font::kLarge;
+            p.min_font = Font::kMedium;
+            p.has_min_font = true;
+            p.mode = TextScrollMode::kOverflow;
+            p.align = TextScrollAlign::kLeft;
+            draw_text_scroll(canvas, r4[1], p, frame);
+          }
+        }
+        if (!(c.has_message && c.message[0] != '\0')) {
+          TextWrapProps p;
+          p.text = c.title;
+          p.font = Font::kHuge;
+          p.min_font = Font::kSmall;
+          p.max_lines = 3;
+          p.color = c.color;
+          draw_text_wrap(canvas, r3, p, frame);
+        }
+      }
+    }
+    return;
+  }
+  // The default layout.
+  {
+    {
+      static constexpr Size sizes2[] = {{SizeKind::kPx, 6}, {SizeKind::kFill, 1}};
+      Rect r1[2];
+      split(area, true, 0, sizes2, 2, r1);
+      {
+        BarColorProps p;
+        p.color = c.color;
+        draw_bar_color(canvas, r1[0], p, frame);
+      }
+      {
+        const Rect r3 = inset(r1[1], 0, 0, 0, 6);
+        if ((c.has_message && c.message[0] != '\0')) {
+          static constexpr Size sizes5[] = {{SizeKind::kPercent, 50}, {SizeKind::kPercent, 50}};
+          Rect r4[2];
+          split(r3, false, 0, sizes5, 2, r4);
+          {
+            TextScrollProps p;
+            p.text = c.title;
+            p.font = Font::kLarge;
+            p.min_font = Font::kMedium;
+            p.has_min_font = true;
+            p.color = c.color;
+            p.mode = TextScrollMode::kOverflow;
+            p.align = TextScrollAlign::kLeft;
+            draw_text_scroll(canvas, r4[0], p, frame);
+          }
+          {
+            TextScrollProps p;
+            p.text = c.message;
+            p.font = Font::kMedium;
+            p.mode = TextScrollMode::kOverflow;
+            p.align = TextScrollAlign::kLeft;
+            draw_text_scroll(canvas, r4[1], p, frame);
+          }
+        }
+        if (!(c.has_message && c.message[0] != '\0')) {
+          TextWrapProps p;
+          p.text = c.title;
+          p.font = Font::kXlarge;
+          p.min_font = Font::kSmall;
+          p.max_lines = 2;
+          p.color = c.color;
+          draw_text_wrap(canvas, r3, p, frame);
+        }
       }
     }
   }

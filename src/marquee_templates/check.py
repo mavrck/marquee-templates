@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from . import model
-from .layout import compile_layout
+from .layout import check_layout
 from .load import Contract, Repo, meta_schema
 
 COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -131,7 +131,7 @@ def _check_layout(repo: Repo, contract: Contract) -> list[str]:
         return [f"{where}: {'/'.join(str(p) for p in e.absolute_path) or '(top)'}: {e.message}" for e in errors]
     if contract.layout["template"] != contract.ref:
         return [f"{where}: template is {contract.layout['template']!r}, but it sits next to {contract.ref}"]
-    return compile_layout(contract.layout, contract, repo.catalog, where).errors
+    return check_layout(contract.layout, contract, repo.catalog, where, repo.display_sizes)
 
 
 def _check_catalog(catalog: dict[str, Any]) -> list[str]:

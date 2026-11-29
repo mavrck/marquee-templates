@@ -22,6 +22,18 @@
 # An input is required, has a `default`, takes its default from the theme (`theme:`), or
 # is `nullable` (the props get a has_<name> flag).
 #
+# Fitting text. Fonts run small to large in the order of `fonts` below. A text component
+# with a min_font tries each font from `font` down to `min_font` and uses the first that
+# fits; without one it always uses `font`. For a font:
+#   cap        the height of a capital (H); descent: how far its glyphs reach below the
+#              baseline. The built-in font: cap 7, descent 1.
+#   line       one line fits when cap + descent <= the area's height. Its capitals are
+#              centered vertically, moved up if needed so the descent stays inside.
+#   lines      wrapped lines are cap + descent + 2 apart; n lines need
+#              n * (cap + descent) + (n - 1) * 2, and the block is centered vertically.
+#   width      text that doesn't move must also fit the area's width.
+# When no font fits, the smallest (min_font) is used and the text is clipped to its area.
+#
 # Behavior tells the player how often to redraw:
 #   ticks: 1s               redraw when the second changes
 #   animates: true          redraw every frame
@@ -46,6 +58,7 @@ components:
     inputs:
       text: { type: string, required: true }
       font: { type: font, default: tiny }
+      min_font: { type: font, nullable: true, note: Step down to this font until the text fits (see Fitting text) }
       color: { type: color, theme: text.primary }
       align: { type: enum, values: [left, center, right], default: left }
       valign: { type: enum, values: [top, middle, bottom], default: middle }
@@ -53,12 +66,12 @@ components:
 
   text.wrap:
     version: 1
-    summary: Word-wrapped text, vertically centered, in the largest font that fits
+    summary: Word-wrapped text, vertically centered, in the largest font that fits in max_lines
     size: { min: [32, 16] }
     inputs:
       text: { type: string, required: true }
       font: { type: font, default: small, note: Tried first }
-      fallback_font: { type: font, default: tiny, note: Used when the text doesn't fit in font }
+      min_font: { type: font, default: tiny, note: The smallest font to step down to (see Fitting text) }
       max_lines: { type: int, default: 6 }
       color: { type: color, theme: text.primary }
       align: { type: enum, values: [left, center], default: left }
@@ -74,6 +87,13 @@ components:
       text: { type: string, required: true }
       speed_px_s: { type: int, default: 40, range: [10, 120] }
       font: { type: font, default: large }
+      min_font:
+        type: font
+        nullable: true
+        note: >-
+          Step down to this font until the text fits. In overflow mode, the largest font in
+          which the text fits the width stays still; if none does, the largest that fits the
+          height scrolls. In always mode, only the height counts.
       color: { type: color, theme: text.primary }
       mode: { type: enum, values: [always, overflow], default: always, note: "overflow scrolls only text that doesn't fit; text that fits stays still" }
       align: { type: enum, values: [left, center], default: center, note: Where text that fits sits in overflow mode }

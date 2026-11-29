@@ -25,7 +25,7 @@ def draw(ref: str, example: str) -> tuple[preview.Canvas, list[preview.Draw]]:
     evaluator = preview.Evaluator(contract, REPO, contract.examples[example], THEME)
     evaluator.node(contract.layout["root"], Rect(0, 0, 256, 64), "root")
     canvas = preview.Canvas(256, 64)
-    painter = preview.Painter(preview.load_fonts(THEME, GFX), canvas)
+    painter = preview.Painter(preview.load_fonts(THEME, GFX), canvas, REPO.catalog["fonts"])
     for d in evaluator.draws:
         painter.paint(d)
     return canvas, evaluator.draws

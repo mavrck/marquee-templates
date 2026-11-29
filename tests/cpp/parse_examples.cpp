@@ -277,7 +277,19 @@ int main(int argc, char** argv) {
     CHECK(calls.size() == 2);
     CHECK(drew(1, "text_wrap", {12, 0, 244, 64}, "Standup in 5 minutes"));
 
-    // A different panel size stretches the same layout.
+    // One panel: the color bar runs across the top (the "One panel" variant).
+    calls.clear();
+    t::draw(canvas, Rect{0, 0, 64, 64}, both, s, frame);
+    CHECK(drew(0, "bar_color", {0, 0, 64, 4}));
+    CHECK(drew(1, "text_scroll", {2, 6, 60, 29}, "Fire drill"));
+
+    // Square: the bar across the top, and the title wraps (the "Square" variant).
+    calls.clear();
+    t::draw(canvas, Rect{0, 0, 128, 128}, both, s, frame);
+    CHECK(drew(0, "bar_color", {0, 0, 128, 6}));
+    CHECK(drew(1, "text_wrap", {4, 10, 120, 59}, "Fire drill"));
+
+    // A size no variant matches stretches the default layout.
     calls.clear();
     t::draw(canvas, Rect{0, 0, 128, 32}, both, s, frame);
     CHECK(drew(1, "text_scroll", {12, 0, 116, 16}));

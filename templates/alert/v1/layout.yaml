@@ -1,10 +1,15 @@
 # What an interruption shows: a title and an optional message in the level's color.
 #
+# Wide (two to four panels in a row):
+#
 #   +--+-------------------------------------------------------------+
-#   |##|  FIRE DRILL                                                 |  rows 0-31: title, in content.color
+#   |##|  FIRE DRILL                                                 |  top half: title, in content.color
 #   |##|                                                             |
-#   |##|  Fire drill at 2:00. Please leave by the east stairs. -->   |  rows 32-63: message, white, scrolls if long
+#   |##|  Fire drill at 2:00. Please leave by the east stairs. -->   |  bottom half: message, scrolls if long
 #   +--+-------------------------------------------------------------+
+#
+# One panel: the color bar runs across the top, so the text keeps the full width.
+# Square: the bar across the top, the title wrapping in the top half, the message below.
 
 schema: 1
 template: alert@1
@@ -28,6 +33,7 @@ root:
                 mode: overflow
                 align: left
                 font: large
+                min_font: medium
                 color: $content.color
             - size: 50%
               text.scroll:
@@ -42,6 +48,72 @@ root:
           text.wrap:
             text: $content.title
             font: xlarge
-            fallback_font: large
+            min_font: small
             max_lines: 2
             color: $content.color
+
+variants:
+  - name: One panel
+    match: { max_width: 64 }
+    root:
+      column:
+        - size: 4
+          bar.color:
+            color: $content.color
+        - padding: [2, 2, 0, 2]
+          stack:
+            - when: content.message
+              column:
+                - size: 50%
+                  text.scroll:
+                    text: $content.title
+                    mode: overflow
+                    align: center
+                    font: large
+                    min_font: tiny
+                    color: $content.color
+                - size: 50%
+                  text.scroll:
+                    text: $content.message
+                    font: medium
+            - unless: content.message
+              text.wrap:
+                text: $content.title
+                font: large
+                min_font: tiny
+                max_lines: 4
+                align: center
+                color: $content.color
+
+  - name: Square
+    match: { min_height: 128 }
+    root:
+      column:
+        - size: 6
+          bar.color:
+            color: $content.color
+        - padding: [4, 4, 0, 4]
+          stack:
+            - when: content.message
+              column:
+                - size: 50%
+                  text.wrap:
+                    text: $content.title
+                    font: xlarge
+                    min_font: small
+                    max_lines: 2
+                    color: $content.color
+                - size: 50%
+                  text.scroll:
+                    text: $content.message
+                    mode: overflow
+                    align: left
+                    font: large
+                    min_font: medium
+            - unless: content.message
+              text.wrap:
+                text: $content.title
+                font: huge
+                min_font: small
+                max_lines: 3
+                color: $content.color
