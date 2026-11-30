@@ -8,8 +8,8 @@
     "nws_k2m8xq": { "name": "CBS News", "accent": "#5AA0FF", "logo": null }
   },
   "headlines": [
-    { "id": "748d9c2b36", "source": "nws_6vr3d7", "title": "NASA picks a landing site for its next lunar rover", "published_at": 1795797300, "position": { "index": 3, "total": 5 }, "display_s": 15 },
-    { "id": "1fcbdc52a8", "source": "nws_6vr3d7", "title": "Google ships a smaller Pixel", "published_at": 1795793100, "position": { "index": 4, "total": 5 }, "display_s": 12 },
+    { "id": "748d9c2b36", "source": "nws_6vr3d7", "title": "NASA picks a landing site for its next lunar rover", "published_at": 1795833000, "position": { "index": 3, "total": 5 }, "display_s": 15 },
+    { "id": "1fcbdc52a8", "source": "nws_6vr3d7", "title": "Google ships a smaller Pixel", "published_at": 1795829520, "position": { "index": 4, "total": 5 }, "display_s": 12 },
     { "id": "a155be124b", "source": "nws_k2m8xq", "title": "Storms expected across the Midwest through the weekend", "published_at": null, "position": { "index": 1, "total": 5 }, "display_s": 15 }
   ]
 }

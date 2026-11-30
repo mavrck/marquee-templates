@@ -75,6 +75,9 @@ TEXT_STUB(text_scroll, TextScrollProps)
 void draw_bar_color(Canvas&, const Rect& area, const BarColorProps& p, const Frame&) {
   calls.push_back({"bar_color", area, "", p.color});
 }
+void draw_text_pair(Canvas&, const Rect& area, const TextPairProps& p, const Frame&) {
+  calls.push_back({"text_pair", area, std::string(p.label ? p.label : "") + "|" + (p.value ? p.value : ""), p.color});
+}
 STUB(text_relative_time, TextRelativeTimeProps)
 STUB(text_rotator, TextRotatorProps)
 STUB(temperature, TemperatureProps)
@@ -83,8 +86,12 @@ STUB(clock_digital, ClockDigitalProps)
 STUB(clock_analog, ClockAnalogProps)
 STUB(calendar_page, CalendarPageProps)
 STUB(image_asset, ImageAssetProps)
-STUB(bar_timer, BarTimerProps)
-STUB(status_dot, StatusDotProps)
+void draw_bar_timer(Canvas&, const Rect& area, const BarTimerProps& p, const Frame& frame) {
+  calls.push_back({"bar_timer", area, std::to_string(frame.elapsed_ms), p.color});
+}
+void draw_status_dot(Canvas&, const Rect& area, const StatusDotProps& p, const Frame&) {
+  calls.push_back({"status_dot", area, to_string(p.status), 0});
+}
 }  // namespace mt
 
 int main(int argc, char** argv) {
@@ -152,7 +159,7 @@ int main(int argc, char** argv) {
     CHECK(ars && strcmp(ars->value.logo.hash, "9c1e04a7d2b35f60") == 0);
     const auto* cbs = find_entry(c->sources, c->sources_count, "nws_k2m8xq");
     CHECK(cbs && !cbs->value.has_logo);
-    CHECK(c->headlines[0].has_published_at && c->headlines[0].published_at == 1795797300);
+    CHECK(c->headlines[0].has_published_at && c->headlines[0].published_at == 1795833000);
     CHECK(!c->headlines[2].has_published_at);
     CHECK(c->headlines[0].position.index == 3 && c->headlines[0].display_s == 15);
     printf("news.headlines: content %zu bytes\n", sizeof(t::Content));
@@ -296,11 +303,72 @@ int main(int argc, char** argv) {
     CHECK(drew(2, "text_scroll", {12, 16, 116, 16}));
   }
 
+  {
+    namespace t = monitor_site_v1;
+    t::Settings s;
+    t::Content c;
+    parse(load(dir + "/monitor.site/v1/examples/three-sites.json").as<JsonVariantConst>(), c);
+    calls.clear();
+    t::draw(canvas, screen, c, s, frame);
+    // A row per site (64 / 3 = 21 px, the last 22): dot, name, then the time or DOWN.
+    CHECK(calls.size() == 9);
+    CHECK(drew(0, "status_dot", {4, 0, 6, 21}, "up"));
+    CHECK(drew(2, "text_label", {213, 0, 40, 21}, "182 ms"));
+    CHECK(drew(5, "text_label", {213, 21, 40, 21}, "DOWN"));
+    CHECK(drew(8, "text_label", {213, 42, 40, 22}, "--"));
+    CHECK(calls.size() == 9 && calls[5].color == theme::kStatusDown);
+  }
+
+  {
+    namespace t = news_headlines_v1;
+    t::Settings s;
+    auto* c = new t::Content();
+    parse(load(dir + "/news.headlines/v1/examples/two-sources.json").as<JsonVariantConst>(), *c);
+    Frame at;
+    at.elapsed_ms = 26500;  // the second headline (15 s, then 12 s), 500 ms before the third
+    calls.clear();
+    t::draw(canvas, screen, *c, s, at);
+    CHECK(calls.size() == 5);
+    CHECK(drew(0, "image_asset", {2, 2, 60, 42}));
+    CHECK(drew(1, "text_label", {0, 44, 64, 9}, "4/5"));
+    CHECK(drew(3, "text_wrap", {66, 2, 186, 58}, "Google ships a smaller Pixel"));
+    CHECK(drew(4, "bar_timer", {0, 62, 256, 2}, "11500"));
+    CHECK(calls.size() == 5 && calls[4].color == rgb565(0xFF, 0x5A, 0x23));   // the source's accent
+
+    at.elapsed_ms = 27000 + 350;  // half way through the slide to the third: CBS News has no logo
+    calls.clear();
+    t::draw(canvas, screen, *c, s, at);
+    CHECK(calls.size() == 10);
+    CHECK(drew(3, "text_wrap", {66, 2 - 32, 186, 58}, "Google ships a smaller Pixel"));
+    CHECK(drew(5, "text_wrap", {2, 2 + 32, 60, 42}, "CBS News"));
+    CHECK(drew(9, "bar_timer", {0, 62 + 32, 256, 2}, "350"));
+    delete c;
+  }
+
+  {
+    namespace t = weather_forecast_v1;
+    t::Settings s;
+    auto* c = new t::Content();
+    parse(load(dir + "/weather.forecast/v1/examples/three-days.json").as<JsonVariantConst>(), *c);
+    calls.clear();
+    t::draw(canvas, screen, *c, s, frame);
+    // Three days: label, icon, high, low, and the chance of rain only when it's 20% or more.
+    CHECK(calls.size() == 14);
+    CHECK(drew(0, "text_label", {0, 1, 85, 8}, "TODAY"));
+    CHECK(calls.size() == 14 && calls[0].color == theme::kAccent && calls[5].color == theme::kTextSecondary);
+    CHECK(drew(4, "text_label", {0, 55, 85, 9}, "80%"));
+    CHECK(drew(13, "text_label", {170, 55, 86, 9}, "20%"));
+    delete c;
+  }
+
   // ---- The renderer registry, as the player uses it ----
   {
-    CHECK(kRendererCount == 2);
-    CHECK(strcmp(kSupportedTemplates, "alert@1, message.scroll@1") == 0);
-    CHECK(find_renderer("weather.today", 1) == nullptr);
+    CHECK(kRendererCount == 7);
+    CHECK(strcmp(kSupportedTemplates,
+                 "alert@1, clock.cities@1, message.scroll@1, monitor.site@1, news.headlines@1, "
+                 "weather.forecast@1, weather.today@1") == 0);
+    CHECK(find_renderer("weather.radar", 1) == nullptr);
+    CHECK(find_renderer("news.headlines", 1)->redraw.animates);
     CHECK(find_renderer("alert", 2) == nullptr);
     const Renderer* r = find_renderer("message.scroll", 1);
     CHECK(r != nullptr);

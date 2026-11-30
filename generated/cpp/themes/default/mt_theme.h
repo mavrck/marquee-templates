@@ -37,7 +37,7 @@ constexpr uint16_t kCalendarDay = 0xFBCF;  // #FF7878
 // The theme's font for a role; nullptr means the built-in 5 x 7 font.
 const GFXfont* font(Font role);
 
-// The theme's temperature color (RGB565) for a value in F or C.
-uint16_t temperature_color(float value, bool celsius);
+// The theme's temperature color (RGB565) for a whole-degree value in F or C.
+uint16_t temperature_color(int32_t value, bool celsius);
 
 }  // namespace mt

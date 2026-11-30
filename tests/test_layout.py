@@ -3,13 +3,17 @@ from pathlib import Path
 
 import pytest
 
-from marquee_templates.layout import Rect, check_layout, compile_layout, layout_cpp, select, split
+from marquee_templates.layout import Rect, cell, check_layout, compile_layout, layout_cpp, select, split
 from marquee_templates.load import load_repo
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = load_repo(ROOT)
 ALERT = REPO.contract("alert@1")
 MESSAGE = REPO.contract("message.scroll@1")
+NEWS = REPO.contract("news.headlines@1")
+SITES = REPO.contract("monitor.site@1")
+TODAY = REPO.contract("weather.today@1")
+FORECAST = REPO.contract("weather.forecast@1")
 
 
 def errors(contract, root, reference=(256, 64)) -> str:
@@ -26,7 +30,7 @@ def test_split_takes_fixed_sizes_first_then_shares_the_rest():
 
 
 def test_the_layouts_in_the_repository_compile():
-    for contract in (ALERT, MESSAGE):
+    for contract in REPO.contracts:
         assert compile_layout(contract.layout, contract, REPO.catalog, "x").errors == []
 
 
@@ -70,7 +74,8 @@ def test_fixed_sizes_that_do_not_fit():
 def test_conditions():
     assert errors(ALERT, {"when": "content.level == danger", "bar.color": {}}) == ""
     assert "'severe' isn't one of" in errors(ALERT, {"when": "content.level == severe", "bar.color": {}})
-    assert "use <ref>, <ref> == <value>" in errors(ALERT, {"when": "content.level > 2", "bar.color": {}})
+    assert "is an enum; compare it with == or !=" in errors(ALERT, {"when": "content.level > 2", "bar.color": {}})
+    assert "use <ref>, or <ref> <op>" in errors(ALERT, {"when": "level is danger", "bar.color": {}})
 
 
 def test_a_layout_needs_exactly_one_container_or_component():
@@ -119,15 +124,95 @@ def test_a_variant_no_display_size_uses_is_reported():
 
 
 def test_variants_become_branches_on_the_area_size():
-    lines, components = layout_cpp(ALERT.layout, ALERT, REPO.catalog, "test")
+    lines, components, sequences = layout_cpp(ALERT.layout, ALERT, REPO.catalog, "test")
     code = "\n".join(lines)
+    assert not sequences
     assert "if (area.w <= 64) {" in code and "if (area.h >= 128) {" in code
     assert code.index("area.w <= 64") < code.index("area.h >= 128") < code.index("The default layout")
     assert {"bar.color", "text.scroll", "text.wrap"} == components
 
 
 def test_a_literal_for_a_nullable_input_sets_its_flag():
-    lines, _ = layout_cpp(MESSAGE.layout, MESSAGE, REPO.catalog, "test")
+    lines, _, _ = layout_cpp(MESSAGE.layout, MESSAGE, REPO.catalog, "test")
     code = "\n".join(lines)
     assert "p.min_font = Font::kTiny;\n" in code.replace("          ", "")
     assert code.count("p.has_min_font = true;") == code.count("p.min_font = ")
+
+
+# ---- repeat, sequence and choose ----
+
+def cpp(contract, root) -> str:
+    layout = {"schema": 1, "template": contract.ref, "reference": [256, 64], "root": root}
+    lines, _, _ = layout_cpp(layout, contract, REPO.catalog, "test")
+    return "\n".join(lines)
+
+
+def test_a_repeat_divides_its_area_in_a_line_or_a_grid():
+    area = Rect(0, 0, 256, 64)
+    assert [cell(area, i, 3, 0, True, 0).w for i in range(3)] == [85, 85, 86]
+    assert cell(area, 2, 3, 0, False, 2) == Rect(0, 44, 256, 20)
+    # A grid of up to 2 columns: 3 items make 2 rows, the third alone in the second.
+    assert [cell(area, i, 3, 2, True, 0) for i in range(3)] == [
+        Rect(0, 0, 128, 32), Rect(128, 0, 128, 32), Rect(0, 32, 128, 32)]
+
+
+def test_a_repeat_checks_sizes_with_the_most_items_there_can_be():
+    each = {"temperature": {"value": "$item.high", "font": "tiny"}}
+    found = errors(FORECAST, {"repeat": {"items": "$content.days", "each": each}}, reference=(64, 64))
+    assert "9 x 64 is smaller than temperature's minimum 16 x 8" in found    # 7 days in 64 px
+    assert errors(FORECAST, {"repeat": {"items": "$content.days", "max": 3, "each": each}}, reference=(64, 64)) == ""
+
+
+def test_item_is_only_defined_inside_a_repeat_or_sequence():
+    assert "item is only defined inside repeat and sequence" in errors(SITES, {"text.label": {"text": "$item.name"}})
+    assert "no field 'title'" in errors(SITES, {"repeat": {"items": "$content.sites", "each": {"text.label": {"text": "$item.title"}}}})
+    assert "isn't a list" in errors(TODAY, {"repeat": {"items": "$content.location", "each": {"bar.color": {}}}})
+
+
+def test_a_keyed_lookup_is_guarded():
+    code = cpp(NEWS, {"repeat": {"items": "$content.headlines", "each": {
+        "bar.color": {"color": "$content.sources[item.source].accent"}}}})
+    lookup = "find_entry(c.sources, c.sources_count, item.source)"
+    assert f"if ({lookup} != nullptr) {{ p.color = {lookup}->value.accent; }}" in code
+    found = errors(NEWS, {"repeat": {"items": "$content.headlines", "each": {
+        "bar.color": {"color": "$content.headlines[item.source].accent"}}}})
+    assert "content.headlines isn't a keyed list" in found
+
+
+def test_a_format_builds_the_text_from_values():
+    code = cpp(SITES, {"repeat": {"items": "$content.sites", "each": {"text.label": {"text": "{item.response_ms} ms ({item.status})"}}}})
+    assert "text4.add_int(item.has_response_ms, static_cast<int64_t>(item.response_ms));" in code
+    assert 'text4.add(" ms (");' in code and "text4.add(to_string(item.status));" in code
+    assert "p.text = text4.c_str();" in code
+    assert code.index("TextBuf<") < code.index("TextLabelProps p;")
+    assert "decimal places are for numbers" in errors(SITES, {"repeat": {"items": "$content.sites", "each": {
+        "text.label": {"text": "{item.response_ms:.1f}"}}}})
+
+
+def test_conditions_compare_with_other_values_and_combine():
+    code = cpp(FORECAST, {"repeat": {"items": "$content.days", "each": {
+        "when": ["item.precip_chance >= settings.precip_min_pct", "item.is_today"], "bar.color": {}}}})
+    assert "if ((item.precip_chance >= s.precip_min_pct) && item.is_today) {" in code
+    assert "can't compare a number with" in errors(FORECAST, {"when": "settings.precip_min_pct > settings.highlight_today", "bar.color": {}})
+
+
+def test_choose_draws_the_first_child_that_holds():
+    code = cpp(TODAY, {"choose": [{"when": "content.current.is_day", "bar.color": {}}, {"bar.color": {}}]})
+    assert "bool chosen1 = false;" in code
+    assert "if (!chosen1 && c.current.is_day) {" in code and "if (!chosen1) {" in code
+
+
+def test_a_sequence_needs_a_duration_that_cannot_be_missing():
+    assert "can be missing, but duration_s can't" in errors(SITES, {"sequence": {
+        "items": "$content.sites", "duration_s": "$item.response_ms", "each": {"bar.color": {}}}})
+    code = cpp(SITES, {"sequence": {"items": "$content.sites", "duration_s": 4, "loop": True, "each": {"bar.color": {}}}})
+    assert "sequence_step(step3_n, frame.elapsed_ms, true," in code
+
+
+def test_theme_colors_must_exist_in_every_theme():
+    from marquee_templates.check import _check_layout
+    import copy as copylib
+
+    contract = copylib.deepcopy(SITES)
+    contract.layout["root"]["repeat"]["each"]["row"][0]["status.dot"]["up_color"] = "$theme.text.loud"
+    assert any("has no color 'text.loud'" in p for p in _check_layout(REPO, contract))

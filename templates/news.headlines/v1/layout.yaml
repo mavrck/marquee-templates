@@ -1,0 +1,116 @@
+# One headline at a time, each for its display_s; the next slides up from the bottom.
+#
+# Wide (two to four panels in a row), as in news_arduino:
+#
+#   +------------+---------------------------------------------------+
+#   |   (logo)   |  NASA picks a landing site for its next lunar     |  word-wrapped, as large as fits
+#   |            |  rover                                            |
+#   |    3/5     |                                                   |
+#   |  12m ago   |                                                   |
+#   |=========== timer bar: fills while the headline shows ==========|  in the source's accent color
+#   +------------+---------------------------------------------------+
+#
+# A source without a logo shows its name instead. One panel: the position and age above
+# the headline. Square: the logo and source name above a larger headline.
+
+schema: 1
+template: news.headlines@1
+reference: [256, 64]
+
+root:
+  sequence: &headlines
+    items: $content.headlines
+    duration_s: $item.display_s
+    transition: slide_up
+    transition_ms: $settings.slide_ms
+    each:
+      column:
+        - row:
+            - size: 64
+              column:
+                - size: 44
+                  padding: [2, 2, 0, 2]
+                  choose: &logo
+                    - when: content.sources[item.source].logo
+                      image.asset: { asset: '$content.sources[item.source].logo' }
+                    - text.wrap:
+                        text: $content.sources[item.source].name
+                        font: small
+                        min_font: tiny
+                        max_lines: 3
+                        align: center
+                        color: $content.sources[item.source].accent
+                - size: 9
+                  when: settings.show_position
+                  text.label: &position
+                    text: '{item.position.index}/{item.position.total}'
+                    align: center
+                    color: $theme.text.muted
+                - size: 9
+                  when: settings.show_age
+                  text.relative_time: &age
+                    at: $item.published_at
+                    align: center
+                    color: $content.sources[item.source].accent
+            - padding: [2, 4, 2, 2]
+              text.wrap: &title
+                text: $item.title
+                font: small
+                min_font: tiny
+                max_lines: 6
+        - size: 2
+          when: settings.timer_bar
+          bar.timer: &timer
+            duration_s: $item.display_s
+            color: $content.sources[item.source].accent
+
+variants:
+  - name: One panel
+    match: { max_width: 64 }
+    root:
+      sequence:
+        <<: *headlines
+        each:
+          column:
+            - size: 9
+              row:
+                - size: 22
+                  when: settings.show_position
+                  text.label: { <<: *position, align: left }
+                - when: settings.show_age
+                  text.relative_time: { <<: *age, align: right }
+            - padding: [1, 1, 1, 1]
+              text.wrap: { <<: *title, max_lines: 6 }
+            - size: 2
+              when: settings.timer_bar
+              bar.timer: *timer
+
+  - name: Square
+    match: { min_height: 128 }
+    root:
+      sequence:
+        <<: *headlines
+        each:
+          column:
+            - size: 48
+              row:
+                - size: 48
+                  padding: [4, 4, 4, 4]
+                  choose: *logo
+                - padding: [6, 4, 4, 2]
+                  column:
+                    - size: 12
+                      text.label:
+                        text: $content.sources[item.source].name
+                        color: $content.sources[item.source].accent
+                    - size: 12
+                      when: settings.show_position
+                      text.label: { <<: *position, align: left }
+                    - size: 12
+                      when: settings.show_age
+                      text.relative_time: { <<: *age, align: left }
+            - padding: [2, 4, 4, 4]
+              text.wrap: { <<: *title, font: medium, max_lines: 5 }
+            - size: 3
+              when: settings.timer_bar
+              bar.timer: *timer

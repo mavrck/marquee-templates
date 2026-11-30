@@ -51,7 +51,7 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             draw_text_scroll(canvas, r4[1], p, frame);
           }
         }
-        if (!(c.has_message && c.message[0] != '\0')) {
+        if (!((c.has_message && c.message[0] != '\0'))) {
           TextWrapProps p;
           p.text = c.title;
           p.font = Font::kLarge;
@@ -102,7 +102,7 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             draw_text_scroll(canvas, r4[1], p, frame);
           }
         }
-        if (!(c.has_message && c.message[0] != '\0')) {
+        if (!((c.has_message && c.message[0] != '\0'))) {
           TextWrapProps p;
           p.text = c.title;
           p.font = Font::kHuge;
@@ -152,7 +152,7 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             draw_text_scroll(canvas, r4[1], p, frame);
           }
         }
-        if (!(c.has_message && c.message[0] != '\0')) {
+        if (!((c.has_message && c.message[0] != '\0'))) {
           TextWrapProps p;
           p.text = c.title;
           p.font = Font::kXlarge;

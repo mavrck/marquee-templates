@@ -7,12 +7,19 @@
   ],
   "theme": "default",
   "elapsed_ms": 6000,
+  "now": 1795833725,
+  "screen": {
+    "clock_24h": false,
+    "timezone_posix": "EST5EDT,M3.2.0,M11.1.0"
+  },
   "content": {
     "title": "Fire drill",
     "message": "Fire drill at 2:00. Please leave by the east stairs.",
     "level": "danger",
     "color": "#FF3B30"
   },
+  "settings": {},
+  "assets": {},
   "colors": {
     "a": "#EBEEF5",
     "b": "#FF3B30"

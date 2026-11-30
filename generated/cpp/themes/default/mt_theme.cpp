@@ -26,31 +26,32 @@ const GFXfont* font(Font role) {
 
 namespace {
 struct Stop {
-  float at;
-  uint8_t r, g, b;
+  int32_t at;  // thousandths of a degree
+  int16_t r, g, b;
 };
 constexpr Stop kTemperatureStops[] = {
-    {0.0f, 170, 110, 255},  // #AA6EFF
-    {32.0f, 90, 160, 255},  // #5AA0FF
-    {50.0f, 80, 225, 210},  // #50E1D2
-    {68.0f, 150, 240, 110},  // #96F06E
-    {80.0f, 255, 200, 60},  // #FFC83C
-    {95.0f, 255, 70, 40},  // #FF4628
+    {0, 170, 110, 255},  // 0 F: #AA6EFF
+    {32000, 90, 160, 255},  // 32 F: #5AA0FF
+    {50000, 80, 225, 210},  // 50 F: #50E1D2
+    {68000, 150, 240, 110},  // 68 F: #96F06E
+    {80000, 255, 200, 60},  // 80 F: #FFC83C
+    {95000, 255, 70, 40},  // 95 F: #FF4628
 };
 constexpr size_t kTemperatureStopCount = 6;
 }  // namespace
 
-uint16_t temperature_color(float value, bool celsius) {
-  // The scale is in F.
-  if (celsius) value = value * 9.0f / 5.0f + 32.0f;
+// Integer maths, so the previewer (preview.temperature_color) gets the same colors.
+uint16_t temperature_color(int32_t value, bool celsius) {
+  // In thousandths of a degree F, the scale's unit.
+  const int32_t v = celsius ? value * 9000 / 5 + 32000 : value * 1000;
   const Stop* s = kTemperatureStops;
-  if (value <= s[0].at) return rgb565(s[0].r, s[0].g, s[0].b);
+  if (v <= s[0].at) return rgb565(s[0].r, s[0].g, s[0].b);
   for (size_t i = 1; i < kTemperatureStopCount; i++) {
-    if (value <= s[i].at) {
-      float k = (value - s[i - 1].at) / (s[i].at - s[i - 1].at);
-      return rgb565(s[i - 1].r + k * (s[i].r - s[i - 1].r),
-                    s[i - 1].g + k * (s[i].g - s[i - 1].g),
-                    s[i - 1].b + k * (s[i].b - s[i - 1].b));
+    if (v <= s[i].at) {
+      const int32_t num = v - s[i - 1].at, den = s[i].at - s[i - 1].at;
+      return rgb565(s[i - 1].r + (s[i].r - s[i - 1].r) * num / den,
+                    s[i - 1].g + (s[i].g - s[i - 1].g) * num / den,
+                    s[i - 1].b + (s[i].b - s[i - 1].b) * num / den);
     }
   }
   const Stop& last = s[kTemperatureStopCount - 1];

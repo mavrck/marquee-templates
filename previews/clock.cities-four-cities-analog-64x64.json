@@ -1,0 +1,119 @@
+{
+  "template": "clock.cities@1",
+  "example": "four-cities-analog",
+  "size": [
+    64,
+    64
+  ],
+  "theme": "default",
+  "elapsed_ms": 6000,
+  "now": 1795833725,
+  "screen": {
+    "clock_24h": false,
+    "timezone_posix": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "content": {
+    "cities": [
+      {
+        "name": "Cincinnati",
+        "timezone": "America/New_York",
+        "timezone_posix": "EST5EDT,M3.2.0,M11.1.0",
+        "utc_offset_s": -18000
+      },
+      {
+        "name": "London",
+        "timezone": "Europe/London",
+        "timezone_posix": "GMT0BST,M3.5.0/1,M10.5.0",
+        "utc_offset_s": 0
+      },
+      {
+        "name": "Dubai",
+        "timezone": "Asia/Dubai",
+        "timezone_posix": "<+04>-4",
+        "utc_offset_s": 14400
+      },
+      {
+        "name": "Tokyo",
+        "timezone": "Asia/Tokyo",
+        "timezone_posix": "JST-9",
+        "utc_offset_s": 32400
+      }
+    ]
+  },
+  "settings": {
+    "style": "analog"
+  },
+  "assets": {},
+  "colors": {
+    "a": "#1C1E28",
+    "b": "#787D91",
+    "c": "#C8CDDC",
+    "d": "#EBEEF5"
+  },
+  "rows": [
+    "................................................................",
+    "................................................................",
+    "................................................................",
+    "................................................................",
+    "..............c.....................c...........................",
+    "..............c.....................c...........................",
+    "..............c......ccc..c.cc...cc.c..ccc..c.cc................",
+    "..............c.....c...c.cc..c.c..cc.c...c.cc..c...............",
+    "..............c.....c...c.c...c.c...c.c...c.c...c...............",
+    "..............c.....c...c.c...c.c..cc.c...c.c...c...............",
+    "..............ccccc..ccc..c...c..cc.c..ccc..c...c...............",
+    "................................................................",
+    "................................................................",
+    "................................................................",
+    "...........................aaaaaaaaa............................",
+    ".......................aaaaaaaabaaaaaaaa........................",
+    ".....................aaaaaaaaaabaaaaaaaaaa......................",
+    "...................aaaaaaaaaaaabaaaaaaaaaaaa....................",
+    "..................aabaaaaaaaaaaaaaaaaaaaaabaa...................",
+    ".................aaabaaaaaaaaaaaaaaaaaaaabaaaa..................",
+    "...............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa................",
+    "..............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...............",
+    "..............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...............",
+    ".............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..............",
+    "............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.............",
+    "...........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa............",
+    "...........abaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabba............",
+    "..........aaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...........",
+    "..........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...........",
+    ".........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+    ".........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+    ".........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+    ".........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+    "........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........",
+    "........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........",
+    "........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddaaaaaaaaaaaa.........",
+    "........aaaaaaaaaaaaaaaaaaaaaaaaaaddddddaaaaaaaaaaaaaaa.........",
+    "........abbbaaaaaaaaaaaaaaaaaaddddaaaaaaaaaaaaaaaaabbba.........",
+    "........aaaaaaaaaaaaaaaaaaadddaaaaaaaaaaaaaaaaaaaaaaaaa.........",
+    "........aaaaaaaaaaaaaaaadddaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........",
+    "........aaaaaaaaaaaaaaddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........",
+    "........aaaaaaaaaaadddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.........",
+    ".........aaaaaaadddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+    ".........aaaaaddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+    ".........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+    ".........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..........",
+    "..........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...........",
+    "..........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaa...........",
+    "...........abbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaba............",
+    "...........aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa............",
+    "............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.............",
+    ".............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..............",
+    "..............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...............",
+    "..............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...............",
+    "...............aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa................",
+    ".................aaaabaaaaaaaaaaaaaaaaaaaabaaa..................",
+    "..................aabaaaaaaaaaaaaaaaaaaaaabaa...................",
+    "...................aaaaaaaaaaaabaaaaaaaaaaaa....................",
+    ".....................aaaaaaaaaabaaaaaaaaaa......................",
+    ".......................aaaaaaaabaaaaaaaa........................",
+    "...........................aaaaaaaaa............................",
+    "................................................................",
+    "................................................................",
+    "................................................................"
+  ]
+}

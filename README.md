@@ -115,8 +115,8 @@ To add a component: add it to the catalog here, release, then implement it in th
 
 ### Layouts
 
-A layout is a tree of containers (`row`, `column`, `stack`) and components from the
-catalog, fed from the template's content and device settings:
+A layout is a tree of containers and components from the catalog, fed from the
+template's content and device settings:
 
 ```yaml
 schema: 1
@@ -127,18 +127,52 @@ root:
   row:
     - size: 6                 # along the parent: pixels, a percentage, fill (the default) or {fill: <weight>}
       bar.color:
-        color: $content.color # $ = from data: content., settings. or screen. (clock_24h, timezone_posix)
+        color: $content.color # $ = from data: content., settings., screen. (clock_24h, timezone_posix) or item.
     - padding: [0, 0, 0, 6]   # all, [vertical, horizontal] or [top, right, bottom, left]
       stack:                  # children share the area; use when / unless to pick one
-        - when: content.message          # present, true or non-empty; or <ref> == <value>, <ref> != <value>
+        - when: content.message          # present, true or non-empty; or a comparison (below)
           column:
             - size: 50%
               text.scroll: { text: $content.title, mode: overflow, align: left, font: large, color: $content.color }
             - size: 50%
               text.scroll: { text: $content.message, mode: overflow, align: left, font: medium }
         - unless: content.message
-          text.wrap: { text: $content.title, font: xlarge, fallback_font: large, max_lines: 2, color: $content.color }
+          text.wrap: { text: $content.title, font: xlarge, min_font: small, max_lines: 2, color: $content.color }
 ```
+
+The containers:
+
+| | |
+|---|---|
+| `row`, `column` | Divide the area side by side or top to bottom, by each child's `size`, with an optional `gap` |
+| `stack` | Children drawn over each other in the same area |
+| `choose` | The first child whose conditions hold (a child without `when` always does) |
+| `repeat` | `each` once per item of a list, the area divided evenly: in a row (the default), a `column`, or a grid of up to `columns` columns; `max` caps how many |
+| `sequence` | `each` for one item at a time, each for its `duration_s`, then holding the last (or `loop: true`); `transition: slide_up` slides the next one in over `transition_ms` |
+
+Inside `repeat` and `sequence`, `item` is the current item:
+
+```yaml
+repeat:
+  items: $content.days
+  max: 5
+  each:
+    column:
+      - size: 9
+        choose:
+          - when: [item.is_today, settings.highlight_today]   # a list: all of them
+            text.label: { text: $item.label, color: $theme.accent }
+          - text.label: { text: $item.label, color: $theme.text.secondary }
+      - weather.icon: { condition: $item.condition }
+      - size: 9
+        when: item.precip_chance >= settings.precip_min_pct  # ==, !=, >=, <=, >, < with a value or another ref
+        text.label: { text: '{item.precip_chance}%' }       # a format: values in braces, -- for null
+```
+
+A keyed list is looked up with brackets: `$content.sources[item.source].logo`. When there's
+no such entry, the input keeps its default (and a condition on it doesn't hold). Color
+inputs can name a theme color, `$theme.text.muted`, which every theme must have. Formats
+can give decimal places, `{content.today.precip_total:.1f}`; `{{` and `}}` are braces.
 
 A layout can have **variants** for other display sizes. Each has a `match` on the display's
 size (`min_width`, `max_width`, `min_height`, `max_height`) and its own `root`; the first
@@ -164,15 +198,17 @@ layout works on two panels and on four.
 
 Anything without `$` is a literal (`font: medium`, `align: left`; `$$` for a literal `$`).
 Inputs a layout leaves out take the catalog's default or the theme's color. Conditions are
-deliberately small: anything more belongs in a component.
+deliberately small: anything more belongs in a component. YAML anchors (`&city`, `*city`,
+`<<: *headlines`) are a handy way to share parts between a layout's variants.
 
 The checker lays every layout out at its reference size and at every size in
 `displays.yaml` (with the variant drawn at each), and reports unknown components or
 inputs, missing required inputs, references to fields that don't exist, bindings of the
 wrong type (including a value that can be null going to an input that can't), literals
-out of range, regions smaller than their component's minimum, and variants no display
-size uses. Rows and columns are
-divided the same way in Python and C++ (`mt::split`), and a test checks the two agree.
+out of range, regions smaller than their component's minimum (inside a `repeat`, with as
+many items as the list can hold), theme colors a theme lacks, and variants no display size
+uses. Rows, columns and repeats are divided the same way in Python and C++ (`mt::split`,
+`mt::cell`), and a test checks the two agree.
 
 ### Themes
 
@@ -188,7 +224,7 @@ the theme.
 
 | File | What |
 |---|---|
-| `mt_types.h` | `Canvas`, `Rect`, `Frame`, `Font`, parse helpers, shared types (`Asset`, `Location`, `WeatherCondition`) |
+| `mt_types.h` | `Canvas`, `Rect`, `Frame`, `Font`, parse helpers, layout helpers (`split`, `cell`, `sequence_step`, `TextBuf`), the sine table components draw angles with (`isin`, from `sine.py`), shared types (`Asset`, `Location`, `WeatherCondition`) |
 | `mt_<template>_v<n>.h` | In `mt::<template>_v<n>`: `Content` and `Settings` structs (settings with their defaults), `parse(JsonVariantConst, …)` for each, `kKey` / `kVersion` / `kRef` |
 | `mt_templates.h` | Every template header, and `kTemplates[]` |
 | `mt_components.h` | Props structs, `draw_*()` declarations and `k…Info` (redraw behavior) per component |
@@ -235,10 +271,15 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 LEDs, drawn with the firmware's real fonts and the same row and column splitting as the
 generated C++, and the layout's regions underneath. Components are drawn by the rules in
 `components.yaml`, at a moment 6 seconds after the item started (where scrolling text is
-then).
+then, which headline shows, and so on), at 2026-11-28 02:42:05 UTC (9:42 PM in
+Cincinnati), on a screen in US Eastern time with a 12-hour clock.
+
+An example can come with device settings, `examples/<name>.settings.json` (such as
+`{"style": "analog"}`), and with the bitmaps its assets refer to,
+`examples/assets/<hash>.rgb565le`. The logo in the news example is a stand-in.
 
 Next to each PNG, a JSON file holds what it was drawn from (template, size, moment,
-content) and the lit LEDs as rows of letters, one letter per color. The firmware's tests
+content, settings, logos) and the lit LEDs as rows of letters, one letter per color. The firmware's tests
 draw the same thing with its own components and check every pixel matches, so the
 previews show what the panels will. Redraw them after
 changing a layout, an example, the theme or `displays.yaml` (needs the `preview` extra and
@@ -261,10 +302,10 @@ skipped if they aren't there.
 ### Forking
 
 1. Fork this repository.
-2. Change the presentation: add or edit a theme (and, once they exist, layouts). Keep the
-   contracts as they are unless you also run your own API.
+2. Change the presentation: add or edit a theme, or the layouts. Keep the contracts as they
+   are unless you also run your own API.
 3. `marquee-templates generate`, commit, tag.
-4. Point the firmware's `marquee.config.yaml` at your fork and tag, pick your theme, build.
+4. Point the firmware's `marquee.config.toml` at your fork and tag, pick your theme, build.
 
 ## Previews
 
@@ -274,11 +315,20 @@ skipped if they aren't there.
 | `message.scroll`, without | ![](previews/message.scroll-no-title-256x64.png) |
 | `alert`, title and message | ![](previews/alert-fire-drill-256x64.png) |
 | `alert`, title only | ![](previews/alert-title-only-256x64.png) |
+| `weather.today`, evening | ![](previews/weather.today-evening-256x64.png) |
+| `weather.today`, afternoon | ![](previews/weather.today-afternoon-256x64.png) |
+| `weather.forecast` | ![](previews/weather.forecast-three-days-256x64.png) |
+| `news.headlines` | ![](previews/news.headlines-two-sources-256x64.png) |
+| `clock.cities` | ![](previews/clock.cities-four-cities-256x64.png) |
+| `clock.cities`, analog | ![](previews/clock.cities-four-cities-analog-256x64.png) |
+| `monitor.site` | ![](previews/monitor.site-three-sites-256x64.png) |
+
+The other sizes are in `previews/`.
 
 ## Not here yet
 
-- **Layouts for the other five templates**, which also need a `repeat` container (one copy
-  per city, day or site) and `sequence` (headlines one at a time).
+- **`calendar.page` and `text.rotator`** are in the catalog, but no layout uses them yet,
+  so the firmware doesn't implement them.
 - **PHP** for the API. It may need nothing more than `templates.json`.
 - **TypeScript** types for the API's web UI and the previewer.
 

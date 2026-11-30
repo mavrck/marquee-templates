@@ -2696,6 +2696,10 @@
       "version": 1,
       "summary": "Text scrolling right to left, starting again once its end has passed the left edge"
     },
+    "text.pair": {
+      "version": 1,
+      "summary": "A label and its value on one line (\"Wind E 4mph\"), the label muted"
+    },
     "text.relative_time": {
       "version": 1,
       "summary": "How long ago something happened (\"12m ago\"), kept current"
@@ -2706,7 +2710,7 @@
     },
     "temperature": {
       "version": 1,
-      "summary": "A temperature with a degree mark, colored by value from the theme's scale"
+      "summary": "A temperature with a degree mark, colored by value from the theme's scale, after an optional label"
     },
     "weather.icon": {
       "version": 1,
@@ -2730,7 +2734,7 @@
     },
     "bar.timer": {
       "version": 1,
-      "summary": "A bar that fills over duration_ms from when its parent started"
+      "summary": "A bar that fills over duration_s from when its item, or sequence step, started"
     },
     "bar.color": {
       "version": 1,

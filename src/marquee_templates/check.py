@@ -120,6 +120,17 @@ def _check_contract(contract: Contract, where: str) -> list[str]:
             loc = "/".join(str(p) for p in e.absolute_path) or "(top)"
             problems.append(f"{where}: examples/{example_name}.json: {loc}: {e.message}")
 
+    # Example settings must name an example and be valid device settings.
+    device = contract.settings_schema(device_only=True)
+    device["additionalProperties"] = False
+    settings_validator = Draft202012Validator(device)
+    for example_name, settings in contract.example_settings.items():
+        if example_name not in contract.examples:
+            problems.append(f"{where}: examples/{example_name}.settings.json: there's no {example_name}.json")
+        for e in settings_validator.iter_errors(settings):
+            loc = "/".join(str(p) for p in e.absolute_path) or "(top)"
+            problems.append(f"{where}: examples/{example_name}.settings.json: {loc}: {e.message}")
+
     return problems
 
 
@@ -131,7 +142,23 @@ def _check_layout(repo: Repo, contract: Contract) -> list[str]:
         return [f"{where}: {'/'.join(str(p) for p in e.absolute_path) or '(top)'}: {e.message}" for e in errors]
     if contract.layout["template"] != contract.ref:
         return [f"{where}: template is {contract.layout['template']!r}, but it sits next to {contract.ref}"]
-    return check_layout(contract.layout, contract, repo.catalog, where, repo.display_sizes)
+    problems = check_layout(contract.layout, contract, repo.catalog, where, repo.display_sizes)
+    # $theme.<color> must be a color every theme has.
+    for ref in sorted(set(theme_refs(contract.layout))):
+        for name, theme in repo.themes.items():
+            if ref not in flatten_colors(theme["colors"]):
+                problems.append(f"{where}: $theme.{ref}: themes/{name}.yaml has no color {ref!r}")
+    return problems
+
+
+def theme_refs(value: Any) -> list[str]:
+    if isinstance(value, str) and value.startswith("$theme."):
+        return [value[len("$theme."):]]
+    if isinstance(value, dict):
+        return [r for v in value.values() for r in theme_refs(v)]
+    if isinstance(value, list):
+        return [r for v in value for r in theme_refs(v)]
+    return []
 
 
 def _check_catalog(catalog: dict[str, Any]) -> list[str]:

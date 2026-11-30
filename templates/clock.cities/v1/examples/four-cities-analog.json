@@ -1,0 +1,8 @@
+{
+  "cities": [
+    { "name": "Cincinnati", "timezone": "America/New_York", "timezone_posix": "EST5EDT,M3.2.0,M11.1.0", "utc_offset_s": -18000 },
+    { "name": "London", "timezone": "Europe/London", "timezone_posix": "GMT0BST,M3.5.0/1,M10.5.0", "utc_offset_s": 0 },
+    { "name": "Dubai", "timezone": "Asia/Dubai", "timezone_posix": "<+04>-4", "utc_offset_s": 14400 },
+    { "name": "Tokyo", "timezone": "Asia/Tokyo", "timezone_posix": "JST-9", "utc_offset_s": 32400 }
+  ]
+}

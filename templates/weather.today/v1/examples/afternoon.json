@@ -1,0 +1,12 @@
+{
+  "location": { "name": "CINCINNATI" },
+  "units": { "temp": "F", "speed": "mph", "precip": "in" },
+  "current": {
+    "temp": 81, "feels_like": 84, "condition": "partly_cloudy", "label": "Partly cloudy", "is_day": true, "humidity": 48,
+    "wind": { "speed": 9, "gust": 18, "dir": "SW" }
+  },
+  "today": {
+    "date": "2026-07-14", "high": 88, "low": 67, "precip_chance": 30, "precip_total": 0.15,
+    "uv_index": 8, "sunrise": "6:24AM", "sunset": "8:59PM"
+  }
+}

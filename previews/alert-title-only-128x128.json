@@ -7,12 +7,19 @@
   ],
   "theme": "default",
   "elapsed_ms": 6000,
+  "now": 1795833725,
+  "screen": {
+    "clock_24h": false,
+    "timezone_posix": "EST5EDT,M3.2.0,M11.1.0"
+  },
   "content": {
     "title": "Standup in 5 minutes",
     "message": null,
     "level": "info",
     "color": "#5AC8FA"
   },
+  "settings": {},
+  "assets": {},
   "colors": {
     "a": "#5AC8FA"
   },

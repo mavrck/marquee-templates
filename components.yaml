@@ -31,6 +31,8 @@
 #              centered vertically, moved up if needed so the descent stays inside.
 #   lines      wrapped lines are cap + descent + 2 apart; n lines need
 #              n * (cap + descent) + (n - 1) * 2, and the block is centered vertically.
+#              When even the smallest font doesn't fit, the block starts at the top, so
+#              the end is what's cut.
 #   width      text that doesn't move must also fit the area's width.
 # When no font fits, the smallest (min_font) is used and the text is clipped to its area.
 #
@@ -47,7 +49,8 @@ containers:
   row: { summary: Children side by side, sized by weight or fixed width }
   column: { summary: Children stacked top to bottom }
   stack: { summary: Children drawn over each other in the same area }
-  repeat: { summary: One copy of its child per list item, dividing the space evenly }
+  choose: { summary: 'The first child whose when holds, drawn in the whole area (a child without when always holds)' }
+  repeat: { summary: 'One copy of its child per list item, dividing the space evenly in a row, a column or a grid' }
   sequence: { summary: 'One list item at a time, each for its own duration, with a transition (cut or slide_up)' }
 
 components:
@@ -103,12 +106,29 @@ components:
       align: { type: enum, values: [left, center], default: center, note: Where text that fits sits in overflow mode }
     behavior: { animates: true, frame_synced: true }
 
+  text.pair:
+    version: 1
+    summary: 'A label and its value on one line ("Wind E 4mph"), the label muted'
+    note: The value starts gap pixels after the label's width. Both use font; the pair is clipped to its area.
+    size: { min: [16, 8] }
+    inputs:
+      label: { type: string, required: true }
+      value: { type: string, required: true }
+      font: { type: font, default: tiny }
+      gap: { type: int, default: 3, range: [0, 16] }
+      label_color: { type: color, theme: text.muted }
+      color: { type: color, theme: text.primary }
+      align: { type: enum, values: [left, center, right], default: left }
+
   text.relative_time:
     version: 1
     summary: How long ago something happened ("12m ago"), kept current
-    size: { natural: [42, 8] }
+    note: >-
+      From the device clock (frame.now): under a minute "just now", then "<n>m ago",
+      "<n>h ago" and "<n>d ago". Nothing is drawn when at is null or the clock isn't set.
+    size: { min: [24, 8] }
     inputs:
-      at: { type: time, required: true }
+      at: { type: time, nullable: true }
       font: { type: font, default: tiny }
       color: { type: color, theme: text.muted }
       align: { type: enum, values: [left, center, right], default: left }
@@ -127,19 +147,34 @@ components:
 
   temperature:
     version: 1
-    summary: A temperature with a degree mark, colored by value from the theme's scale
+    summary: A temperature with a degree mark, colored by value from the theme's scale, after an optional label
+    note: >-
+      Drawn as [label][gap][number][degree mark], aligned as a whole. The mark: in a font
+      whose capitals are under 9 px, a 3 x 3 diamond at the capitals' top, right after the
+      number; otherwise a ring of radius R (3 when the capitals are 20 px or more, else 2),
+      doubled inside at R - 1 when R is 3, centered R + 1 px right of the number's advance
+      and R + 1 px below the capitals' top, taking 2R + 2 px. Fonts step down from font to
+      min_font until the whole fits.
     size: { min: [16, 8] }
     inputs:
-      value: { type: int, nullable: true, note: Null draws "--" }
+      value: { type: int, nullable: true, note: Null draws "--" in color }
       unit: { type: enum, values: [F, C], default: F }
+      label: { type: string, nullable: true, note: 'Drawn before the value in label_color, such as "H"' }
+      gap: { type: int, default: 1, range: [0, 16], note: Pixels between the label and the number }
       font: { type: font, default: xlarge }
+      min_font: { type: font, nullable: true }
       colored: { type: bool, default: true, note: Off uses color }
       color: { type: color, theme: text.primary }
+      label_color: { type: color, theme: text.muted }
       align: { type: enum, values: [left, center, right], default: center }
 
   weather.icon:
     version: 1
     summary: The icon for a weather condition, sun or moon by is_day, animated or still
+    note: >-
+      Drawn in a 64-unit square, scaled to the largest square that fits and centered. Moves
+      with the time since the item started (frame.elapsed_ms): the sun's rays turn and pulse,
+      stars twinkle, clouds drift, rain and snow fall and lightning flashes every 3 s.
     size: { min: [16, 16], natural: [64, 64], aspect: square }
     inputs:
       condition:
@@ -153,14 +188,20 @@ components:
   clock.digital:
     version: 1
     summary: The time as digits, ticking from the device clock
-    size: { min: [30, 8], natural: [64, 24] }
+    note: >-
+      12-hour time is "9:42", 24-hour "21:42"; seconds add ":05". AM / PM follows in the
+      tiny font, top-aligned with the digits, 1 px after them (none after the tiny font
+      itself). "--:--" until the clock is set. Fonts step down from font to min_font until
+      the whole fits.
+    size: { min: [24, 8], natural: [64, 24] }
     inputs:
-      tz: { type: tz, required: true }
+      tz: { type: tz, nullable: true, note: Null uses utc_offset_s }
+      utc_offset_s: { type: int, default: 0 }
       h24: { type: bool, default: false }
       seconds: { type: bool, default: false }
-      ampm: { type: bool, default: true, note: AM / PM under the time (12-hour only) }
-      day_diff: { type: bool, default: false, note: +1 / -1 when the date differs from the screen's }
+      ampm: { type: bool, default: true, note: AM / PM after the time (12-hour only) }
       font: { type: font, default: large }
+      min_font: { type: font, nullable: true }
       color: { type: color, theme: text.primary }
       align: { type: enum, values: [left, center, right], default: center }
     behavior: { ticks: 1s }
@@ -168,9 +209,14 @@ components:
   clock.analog:
     version: 1
     summary: A round face with hour and minute hands
-    size: { min: [24, 24], natural: [44, 44], aspect: square }
+    note: >-
+      The face is the largest circle that fits, centered, with a tick at each hour (longer
+      at 12, 3, 6 and 9). Hands are 50%, 80% and 90% of the radius, at angles from the
+      shared sine table (256 steps a turn).
+    size: { min: [16, 16], natural: [44, 44], aspect: square }
     inputs:
-      tz: { type: tz, required: true }
+      tz: { type: tz, nullable: true, note: Null uses utc_offset_s }
+      utc_offset_s: { type: int, default: 0 }
       second_hand: { type: bool, default: false }
       face_color: { type: color, theme: clock.face }
       tick_color: { type: color, theme: clock.ticks }
@@ -193,16 +239,18 @@ components:
   image.asset:
     version: 1
     summary: An RGB565 bitmap from the asset cache, centered; nothing while it downloads
+    note: Black pixels are left off, and the bitmap is clipped to its area.
     size: { min: [8, 8] }
     inputs:
       asset: { type: asset, nullable: true }
 
   bar.timer:
     version: 1
-    summary: A bar that fills over duration_ms from when its parent started
+    summary: A bar that fills over duration_s from when its item, or sequence step, started
+    note: The filled part is area.w * elapsed / duration pixels wide (full once the time is up); the rest is track_color.
     size: { min: [8, 1] }
     inputs:
-      duration_ms: { type: int, required: true }
+      duration_s: { type: int, required: true }
       color: { type: color, theme: accent }
       track_color: { type: color, theme: track }
     behavior: { animates: true }
@@ -217,7 +265,8 @@ components:
   status.dot:
     version: 1
     summary: A filled dot for a status
-    size: { natural: [5, 5], aspect: square }
+    note: A filled circle of radius (min(w, h) - 1) / 2, centered.
+    size: { min: [3, 3], natural: [5, 5], aspect: square }
     inputs:
       status: { type: enum, values: [up, down, unknown], fallback: unknown }
       up_color: { type: color, theme: status.up }

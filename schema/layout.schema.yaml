@@ -62,11 +62,47 @@ $defs:
           - { type: array, items: { type: integer, minimum: 0 }, minItems: 2, maxItems: 2 }
           - { type: array, items: { type: integer, minimum: 0 }, minItems: 4, maxItems: 4 }
       gap: { type: integer, minimum: 0 }
-      when: { type: string }
-      unless: { type: string }
+      when: { $ref: '#/$defs/conditions', description: Draw only when this holds (a list - when all of them do) }
+      unless: { $ref: '#/$defs/conditions', description: Draw only when this doesn't hold (a list - when none of them do) }
       row: { type: array, items: { $ref: '#/$defs/node' }, minItems: 1 }
       column: { type: array, items: { $ref: '#/$defs/node' }, minItems: 1 }
       stack: { type: array, items: { $ref: '#/$defs/node' }, minItems: 1 }
+      choose:
+        description: The first child whose conditions hold is drawn, in the whole area
+        type: array
+        items: { $ref: '#/$defs/node' }
+        minItems: 1
+      repeat:
+        description: each, once per item of a list, dividing the area evenly
+        type: object
+        additionalProperties: false
+        required: [items, each]
+        properties:
+          items: { type: string, pattern: '^\$', description: 'The list, such as $content.days' }
+          direction: { enum: [row, column], description: 'Side by side (row, the default) or top to bottom' }
+          columns: { type: integer, minimum: 1, description: 'A grid of up to this many columns, filled left to right and then down' }
+          max: { type: integer, minimum: 1, description: 'Draw at most this many items' }
+          each: { $ref: '#/$defs/node' }
+      sequence:
+        description: each, for one list item at a time
+        type: object
+        additionalProperties: false
+        required: [items, duration_s, each]
+        properties:
+          items: { type: string, pattern: '^\$' }
+          duration_s:
+            description: How long each item shows (item. refers to the item)
+            oneOf: [{ type: integer, minimum: 1 }, { type: string, pattern: '^\$' }]
+          loop: { type: boolean, description: 'Start again after the last item (default: hold the last)' }
+          transition: { enum: [cut, slide_up] }
+          transition_ms:
+            description: How long a slide takes, counted in the next item's time
+            oneOf: [{ type: integer, minimum: 0 }, { type: string, pattern: '^\$' }]
+          each: { $ref: '#/$defs/node' }
     additionalProperties:
       description: A component, keyed by its catalog name, with its inputs
       type: object
+  conditions:
+    oneOf:
+      - { type: string }
+      - { type: array, items: { type: string }, minItems: 1 }

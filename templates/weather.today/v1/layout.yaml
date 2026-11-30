@@ -1,0 +1,174 @@
+# Current conditions, today's high and low, and details, as in weather_arduino.
+#
+# Wide (four panels; three use the same layout, a little narrower):
+#
+#   +-------------+--------------+-----------------------------------+
+#   |             |              | CINCINNATI                 9:42PM |
+#   |   (icon,    |     55 o     |-----------------------------------|
+#   |  animated)  |              | Clear                             |
+#   |             |              | Humidity 62%       (rotates)      |
+#   |             |  H69o  L36o  | Wind E 4mph                       |
+#   |             |              | Sunrise 7:31AM                    |
+#   +-------------+--------------+-----------------------------------+
+#
+# Two panels: the icon and the temperature. One panel: a small icon beside the
+# temperature, with the condition and high / low below. Square: the icon and temperature
+# above the details.
+
+schema: 1
+template: weather.today@1
+reference: [256, 64]
+
+root:
+  row:
+    - size: 64
+      weather.icon: &icon
+        condition: $content.current.condition
+        is_day: $content.current.is_day
+        animate: $settings.animate_icon
+    - size: 1
+      padding: [6, 0]
+      bar.color: { color: $theme.divider }
+    - size: 86
+      column:
+        - size: 46
+          padding: [4, 0, 0, 0]
+          temperature: &temperature
+            value: $content.current.temp
+            unit: $content.units.temp
+            font: huge
+            min_font: large
+        - size: 12
+          gap: 6
+          row: &high_low
+            - temperature:
+                label: H
+                value: $content.today.high
+                unit: $content.units.temp
+                font: tiny
+                align: right
+            - temperature:
+                label: L
+                value: $content.today.low
+                unit: $content.units.temp
+                font: tiny
+                align: left
+    - size: 1
+      padding: [6, 0]
+      bar.color: { color: $theme.divider }
+    - padding: [2, 1, 2, 3]
+      column: &details
+        # The location and the time.
+        - size: 11
+          row:
+            - choose:
+                - when: content.current.is_day
+                  text.label: { text: $content.location.name, color: $settings.accent_day }
+                - text.label: { text: $content.location.name, color: $settings.accent_night }
+            - size: 38
+              when: settings.show_clock
+              clock.digital:
+                tz: $screen.timezone_posix
+                h24: $screen.clock_24h
+                font: tiny
+                align: right
+                color: $theme.text.secondary
+        - size: 1
+          bar.color: { color: $theme.divider }
+        - size: 11
+          padding: [1, 0, 0, 0]
+          text.label: { text: $content.current.label }
+        # One detail at a time, in the order of the details setting.
+        - size: 11
+          sequence:
+            items: $settings.details
+            duration_s: $settings.detail_cycle_s
+            loop: true
+            each:
+              choose:
+                - when: item == feels_like
+                  temperature:
+                    label: Feels
+                    gap: 3
+                    value: $content.current.feels_like
+                    unit: $content.units.temp
+                    font: tiny
+                    colored: false
+                    align: left
+                - when: item == humidity
+                  text.pair: { label: Humidity, value: '{content.current.humidity}%' }
+                - when: item == precip_chance
+                  text.pair: { label: Rain, value: '{content.today.precip_chance}%' }
+                - when: item == uv_index
+                  text.pair: { label: UV index, value: '{content.today.uv_index}' }
+                - when: item == wind_gust
+                  text.pair: { label: Gusts, value: '{content.current.wind.gust}{content.units.speed}' }
+        - size: 11
+          text.pair:
+            label: Wind
+            value: '{content.current.wind.dir} {content.current.wind.speed}{content.units.speed}'
+        - size: 11
+          choose:
+            - when: content.current.is_day
+              text.pair: { label: Sunset, value: $content.today.sunset, label_color: $settings.accent_day }
+            - text.pair: { label: Sunrise, value: $content.today.sunrise, label_color: $settings.accent_night }
+
+variants:
+  - name: One panel
+    match: { max_width: 64 }
+    root:
+      column:
+        - size: 36
+          row:
+            - size: 34
+              padding: [1, 0, 1, 0]
+              weather.icon: *icon
+            - temperature:
+                value: $content.current.temp
+                unit: $content.units.temp
+                font: large
+                min_font: small
+        - size: 10
+          text.scroll: { text: $content.current.label, font: tiny, mode: overflow }
+        - size: 10
+          gap: 6
+          row: *high_low
+        - size: 8
+          text.label: { text: $content.location.name, align: center, color: $theme.text.muted }
+
+  - name: Two or three panels
+    match: { max_width: 192, max_height: 64 }
+    root:
+      row:
+        - size: 64
+          weather.icon: *icon
+        - padding: [2, 4, 2, 4]
+          column:
+            - size: 36
+              temperature: *temperature
+            - size: 12
+              text.scroll: { text: $content.current.label, font: tiny, mode: overflow, color: $theme.text.secondary }
+            - size: 12
+              gap: 6
+              row: *high_low
+
+  - name: Square
+    match: { min_height: 128 }
+    root:
+      column:
+        - size: 64
+          row:
+            - size: 64
+              weather.icon: *icon
+            - column:
+                - size: 46
+                  padding: [4, 0, 0, 0]
+                  temperature: *temperature
+                - size: 12
+                  gap: 6
+                  row: *high_low
+        - size: 1
+          padding: [0, 4]
+          bar.color: { color: $theme.divider }
+        - padding: [3, 3, 2, 4]
+          column: *details

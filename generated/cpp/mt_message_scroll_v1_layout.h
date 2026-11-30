@@ -44,7 +44,7 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
           draw_text_scroll(canvas, r1[1], p, frame);
         }
       }
-      if (!(c.has_title && c.title[0] != '\0')) {
+      if (!((c.has_title && c.title[0] != '\0'))) {
         TextScrollProps p;
         p.text = c.text;
         p.speed_px_s = s.speed_px_s;
@@ -83,7 +83,7 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
           draw_text_scroll(canvas, r1[1], p, frame);
         }
       }
-      if (!(c.has_title && c.title[0] != '\0')) {
+      if (!((c.has_title && c.title[0] != '\0'))) {
         TextScrollProps p;
         p.text = c.text;
         p.speed_px_s = s.speed_px_s;

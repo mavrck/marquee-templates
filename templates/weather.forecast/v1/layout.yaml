@@ -1,0 +1,97 @@
+# A column per day: the day, an icon, the high and low, and the chance of rain when it's
+# at least precip_min_pct.
+#
+#   +--------+--------+--------+--------+--------+--------+--------+
+#   | TODAY  |  SAT   |  SUN   |  MON   |  TUE   |  WED   |  THU   |  today in the accent color
+#   | (icon) | (icon) | (icon) | (icon) | (icon) | (icon) | (icon) |
+#   |  48o   |  52o   |  45o   |  ...   |        |        |        |  high, by temperature
+#   |  35o   |  38o   |  30o   |        |        |        |        |  low
+#   |  80%   |        |  20%   |        |        |        |        |
+#   +--------+--------+--------+--------+--------+--------+--------+
+#
+# The narrower the display, the fewer days fit: 7 on four panels, 5 on three, 4 on two.
+# One panel: a row per day for three days. Square: four days, two by two.
+
+schema: 1
+template: weather.forecast@1
+reference: [256, 64]
+
+root:
+  repeat:
+    items: $content.days
+    each: &day
+      column:
+        - size: 9
+          padding: [1, 0, 0, 0]
+          choose: &label
+            - when: [item.is_today, settings.highlight_today]
+              text.label: { text: $item.label, align: center, color: $theme.accent }
+            - text.label: { text: $item.label, align: center, color: $theme.text.secondary }
+        - padding: [1, 0, 0, 0]
+          weather.icon:
+            condition: $item.condition
+            animate: false
+        - size: 9
+          temperature:
+            value: $item.high
+            unit: $content.units.temp
+            font: tiny
+        - size: 9
+          temperature:
+            value: $item.low
+            unit: $content.units.temp
+            font: tiny
+            colored: false
+            color: $theme.text.muted
+        - size: 9
+          when: item.precip_chance >= settings.precip_min_pct
+          text.label: { text: '{item.precip_chance}%', align: center, color: $theme.accent }
+
+variants:
+  - name: One panel
+    match: { max_width: 64 }
+    root:
+      repeat:
+        items: $content.days
+        direction: column
+        max: 3
+        each:
+          padding: [0, 1]
+          row:
+            - size: 30
+              choose: *label
+            - size: 16
+              padding: [2, 0, 2, 0]
+              weather.icon:
+                condition: $item.condition
+                animate: false
+            - temperature:
+                value: $item.high
+                unit: $content.units.temp
+                font: tiny
+                align: right
+
+  - name: Two panels
+    match: { max_width: 128, max_height: 64 }
+    root:
+      repeat:
+        items: $content.days
+        max: 4
+        each: *day
+
+  - name: Three panels
+    match: { max_width: 192, max_height: 64 }
+    root:
+      repeat:
+        items: $content.days
+        max: 5
+        each: *day
+
+  - name: Square
+    match: { min_height: 128 }
+    root:
+      repeat:
+        items: $content.days
+        max: 4
+        columns: 2
+        each: *day

@@ -1,0 +1,119 @@
+{
+  "template": "clock.cities@1",
+  "example": "four-cities-analog",
+  "size": [
+    128,
+    64
+  ],
+  "theme": "default",
+  "elapsed_ms": 6000,
+  "now": 1795833725,
+  "screen": {
+    "clock_24h": false,
+    "timezone_posix": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "content": {
+    "cities": [
+      {
+        "name": "Cincinnati",
+        "timezone": "America/New_York",
+        "timezone_posix": "EST5EDT,M3.2.0,M11.1.0",
+        "utc_offset_s": -18000
+      },
+      {
+        "name": "London",
+        "timezone": "Europe/London",
+        "timezone_posix": "GMT0BST,M3.5.0/1,M10.5.0",
+        "utc_offset_s": 0
+      },
+      {
+        "name": "Dubai",
+        "timezone": "Asia/Dubai",
+        "timezone_posix": "<+04>-4",
+        "utc_offset_s": 14400
+      },
+      {
+        "name": "Tokyo",
+        "timezone": "Asia/Tokyo",
+        "timezone_posix": "JST-9",
+        "utc_offset_s": 32400
+      }
+    ]
+  },
+  "settings": {
+    "style": "analog"
+  },
+  "assets": {},
+  "colors": {
+    "a": "#1C1E28",
+    "b": "#787D91",
+    "c": "#C8CDDC",
+    "d": "#EBEEF5"
+  },
+  "rows": [
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "...........aaaaaaa.........................................................aaaaaaa..............................................",
+    ".........aaaaabaaaaa.....................................................aaaaabaaaaa............................................",
+    ".......aaaaaaabaaaabaa...........c.......................c.............aaaaaaabaaaabaa...........................c..............",
+    "......aabbaaaabaaaabaaa..................................c............aabbaaaabaaaabaaa..........................c..............",
+    ".....aaaaaaaaaaaaaaaaaaa........cc...c.cc..c.cc...cc...ccccc..c......aaaaaaaaaaaaaaaaaaa..........ccc..c.cc...cc.c..ccc..c.cc...",
+    "....aaaaaaaaaaaaaaaaaaaaa........c...cc..c.cc..c....c....c..........aaaaaaaaaaaaaaaaaaaaa........c...c.cc..c.c..cc.c...c.cc..c..",
+    "....aaaaaaaaaaaaaaaaaaaba........c...c...c.c...c..ccc....c..........aaaaaaaaaaaaaaaaaaaba........c...c.c...c.c...c.c...c.c...c..",
+    "...abbaaaaaaaaaaaaaaaaabaa.......c...c...c.c...c.c..c....c.c.......abbaaaaaaaaaaaaaaaaabaa.......c...c.c...c.c..cc.c...c.c...c..",
+    "...aaaaaaaaaaaaaaaaaaaaaaa......ccc..c...c.c...c..cccc....c...c....aaaaaaaaaaaaaaaaaaaaaaa.....c..ccc..c...c..cc.c..ccc..c...c..",
+    "..aaaaaaaaaaaaaaaaaaaaaaaaa.......................................aaaaaaaaaaaaaaaaaaaaaaaaa.....................................",
+    "..aaaaaaddaaaaaaaaaaaaaaaaa.......................................aaaaaaaaaaaaaaaaaaaaaaaaa.....................................",
+    "..aaaaaaaadddaaaaaaaaaaaaaa.......................................aaaaaaaaaaaaaaaadddaaaaaa.....................................",
+    "..abbbaaaaaaaddaaaaaaaabbba.......................................abbbaaaaaaadddddaaaaabbba.....................................",
+    "..aaaaaaaadddaaaaaaaaaaaaaa.......................................aaaaaaaadddaaaaaaaaaaaaaa.....................................",
+    "..aaaaadddaaaaaaaaaaaaaaaaa.......................................aaaaadddaaaaaaaaaaaaaaaaa.....................................",
+    "..aaaddaaaaaaaaaaaaaaaaaaaa.....ddd...........d...ddd.............aaaddaaaaaaaaaaaaaaaaaaaa.....ddd...........d...ddd...........",
+    "...aaaaaaaaaaaaaaaaaaaaaaa.....d...d.........dd..d...d.............aaaaaaaaaaaaaaaaaaaaaaa.....d...d.........dd..d...d..........",
+    "...aabaaaaaaaaaaaaaaaaabba.....d...d...d....d.d......d.............aabaaaaaaaaaaaaaaaaabba.........d...d....d.d......d..........",
+    "....abaaaaaaaaaaaaaaaaaaa.......dddd.......d..d...ddd...............abaaaaaaaaaaaaaaaaaaa.......ddd........d..d...ddd...........",
+    "....aaaaaaaaaaaaaaaaaaaaa..........d...d...ddddd.d..................aaaaaaaaaaaaaaaaaaaaa......d.......d...ddddd.d..............",
+    ".....aaaaaaaaaaaaaaaaaaa..........d...........d..d...................aaaaaaaaaaaaaaaaaaa.......d..............d..d..............",
+    "......aaabaaaabaaaabbaa........ddd............d..ddddd................aaabaaaabaaaabbaa........ddddd..........d..ddddd..........",
+    ".......aabaaaabaaaaaaa.................................................aabaaaabaaaaaaa..........................................",
+    ".........aaaaabaaaaa.....................................................aaaaabaaaaa............................................",
+    "...........aaaaaaa.........................................................aaaaaaa..............................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "...........aaaaaaa.........................................................aaaaaaa..............................................",
+    ".........aaaaabaaaaa.....................................................aaaaabaaaaa............................................",
+    ".......aaaaaaabaaaabaa.........cccc........c.............c.............aaaaaaabaaaabaa.........ccccc.......c....................",
+    "......aabbaaaabaaaabaaa........c...c.......c..........................aabbaaaabaaaabaaa........c.c.c.......c....................",
+    ".....aaaaaaaaaaaaaaaaaaa.......c...c.c...c.c.cc...cc....cc...........aaaaaaaaaaaaaaaaaaa.........c....ccc..c..c..c...c..ccc.....",
+    "....aaaaaaaaaaaaaaaaaaaaa......c...c.c...c.cc..c....c....c..........aaaaaaaaaaaaaaaaaaaaa........c...c...c.c.c...c...c.c...c....",
+    "....aaaaaaaaaaaaaaaaaaaba......c...c.c...c.c...c..ccc....c..........aaaaaaaaadaaaaaaaaaba........c...c...c.cc.....cccc.c...c....",
+    "...abbaaaaaaaaaaaaaaaaabaa.....c...c.c..cc.cc..c.c..c....c.........abbaaaaaaadaaaaaaaaabaa.......c...c...c.c.c.......c.c...c....",
+    "...aaaaaaaaaaaaaaaaaaaaaaa.....cccc...cc.c.c.cc...cccc..ccc........aaaaaaaaaadaaaaaaaaaaaa.......c....ccc..c..c..c...c..ccc.....",
+    "..aaaaaaaaaaaaaaaaaaaaaaaaa.......................................aaaaaaaaaaadaaaaaaaaaaaaa.......................ccc...........",
+    "..aaaaaaaaaaaaaaaaaaaaaaaaa.......................................aaaaaaaaaaaadaaaaaaaaaaaa.....................................",
+    "..aaaaaaaaaaaaaaaaaaaaaaaaa.......................................aaaaaaaaaaaadaaaaaaaaaaaa.....................................",
+    "..abbbaaaaaaaddaaaaaaaabbba.......................................abbbaaaaaaaddaaaaaaaabbba.....................................",
+    "..aaaaaaaadddadaaaaaaaaaaaa.......................................aaaaaaaadddaaaaaaaaaaaaaa.....................................",
+    "..aaaaadddaaadaaaaaaaaaaaaa.......................................aaaaadddaaaaaaaaaaaaaaaaa.....................................",
+    "..aaaddaaaaaadaaaaaaaaaaaaa......ddd..........d...ddd.............aaaddaaaaaaaaaaaaaaaaaaaa......d.....d............d...ddd.....",
+    "...aaaaaaaaaadaaaaaaaaaaaa......d............dd..d...d.............aaaaaaaaaaaaaaaaaaaaaaa......dd....dd...........dd..d...d....",
+    "...aabaaaaaadaaaaaaaaaabba.....d.......d....d.d......d.............aabaaaaaaaaaaaaaaaaabba.......d.....d.....d....d.d......d....",
+    "....abaaaaaadaaaaaaaaaaaa......dddd........d..d...ddd...............abaaaaaaaaaaaaaaaaaaa........d.....d.........d..d...ddd.....",
+    "....aaaaaaaaaaaaaaaaaaaaa......d...d...d...ddddd.d..................aaaaaaaaaaaaaaaaaaaaa........d.....d.....d...ddddd.d........",
+    ".....aaaaaaaaaaaaaaaaaaa.......d...d..........d..d...................aaaaaaaaaaaaaaaaaaa.........d.....d............d..d........",
+    "......aaabaaaabaaaabbaa.........ddd...........d..ddddd................aaabaaaabaaaabbaa.........ddd...ddd...........d..ddddd....",
+    ".......aabaaaabaaaaaaa.................................................aabaaaabaaaaaaa..........................................",
+    ".........aaaaabaaaaa.....................................................aaaaabaaaaa............................................",
+    "...........aaaaaaa.........................................................aaaaaaa..............................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................"
+  ]
+}

@@ -1,0 +1,97 @@
+# One to four cities, each with its name and its time, ticking from the device clock.
+#
+# Wide (two to four panels in a row): the cities side by side.
+#
+#   +----------------+----------------+----------------+----------------+
+#   |   Cincinnati   |     London     |     Dubai      |     Tokyo      |
+#   |                |                |                |                |
+#   |    9:42 PM     |    2:42 AM     |    6:42 AM     |   11:42 AM     |   or an analog face
+#   +----------------+----------------+----------------+----------------+
+#
+# Two panels: a 2 x 2 grid. One panel: one city at a time, 4 s each. Square: a 2 x 2 grid
+# of panel-sized cities.
+
+schema: 1
+template: clock.cities@1
+reference: [256, 64]
+
+root:
+  repeat:
+    items: $content.cities
+    each: &city
+      column:
+        - size: 12
+          padding: [3, 1, 0, 1]
+          text.scroll: &name
+            text: $item.name
+            font: tiny
+            mode: overflow
+            align: center
+            color: $theme.text.secondary
+        - choose:
+            - when: settings.style == analog
+              padding: [2, 0, 2, 0]
+              clock.analog:
+                tz: $item.timezone_posix
+                utc_offset_s: $item.utc_offset_s
+            - clock.digital:
+                tz: $item.timezone_posix
+                utc_offset_s: $item.utc_offset_s
+                h24: $screen.clock_24h
+                font: xlarge
+                min_font: tiny
+
+variants:
+  - name: One panel
+    match: { max_width: 64 }
+    root:
+      sequence:
+        items: $content.cities
+        duration_s: 4
+        loop: true
+        each: *city
+
+  - name: Two panels
+    match: { max_width: 128, max_height: 64 }
+    root:
+      repeat:
+        items: $content.cities
+        columns: 2
+        each:
+          choose:
+            - when: settings.style == analog
+              row:
+                - size: 28
+                  padding: [2, 0, 2, 2]
+                  clock.analog:
+                    tz: $item.timezone_posix
+                    utc_offset_s: $item.utc_offset_s
+                - padding: [3, 1, 3, 3]
+                  column:
+                    - size: 12
+                      text.scroll: { <<: *name, align: left }
+                    - clock.digital:
+                        tz: $item.timezone_posix
+                        utc_offset_s: $item.utc_offset_s
+                        h24: $screen.clock_24h
+                        ampm: false
+                        font: tiny
+                        align: left
+            - column:
+                - size: 11
+                  padding: [2, 1, 0, 1]
+                  text.scroll: *name
+                - clock.digital:
+                    tz: $item.timezone_posix
+                    utc_offset_s: $item.utc_offset_s
+                    h24: $screen.clock_24h
+                    font: medium
+                    min_font: tiny
+
+  - name: Square
+    match: { min_height: 128 }
+    root:
+      repeat:
+        items: $content.cities
+        columns: 2
+        each: *city

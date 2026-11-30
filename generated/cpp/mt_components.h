@@ -156,6 +156,42 @@ struct TextScrollProps {
 void draw_text_scroll(Canvas& canvas, const Rect& area, const TextScrollProps& props, const Frame& frame);
 constexpr ComponentInfo kTextScrollInfo = {"text.scroll", 1, {false, true, true}};
 
+// ---- text.pair@1: A label and its value on one line ("Wind E 4mph"), the label muted ----
+
+enum class TextPairAlign : uint8_t { kLeft, kCenter, kRight, kUnknown };
+inline TextPairAlign text_pair_align_from(const char* s) {
+  if (s == nullptr) return TextPairAlign::kUnknown;
+  if (strcmp(s, "left") == 0) return TextPairAlign::kLeft;
+  if (strcmp(s, "center") == 0) return TextPairAlign::kCenter;
+  if (strcmp(s, "right") == 0) return TextPairAlign::kRight;
+  return TextPairAlign::kUnknown;
+}
+inline const char* to_string(TextPairAlign v) {
+  switch (v) {
+    case TextPairAlign::kLeft: return "left";
+    case TextPairAlign::kCenter: return "center";
+    case TextPairAlign::kRight: return "right";
+    case TextPairAlign::kUnknown: return "unknown";
+  }
+  return "unknown";
+}
+inline void parse(JsonVariantConst v, TextPairAlign& out) {
+  if (v.is<const char*>()) out = text_pair_align_from(v.as<const char*>());
+}
+
+struct TextPairProps {
+  const char* label = nullptr;
+  const char* value = nullptr;
+  Font font = Font::kTiny;
+  int32_t gap = 3;
+  uint16_t label_color = theme::kTextMuted;
+  uint16_t color = theme::kTextPrimary;
+  TextPairAlign align = TextPairAlign::kLeft;
+};
+
+void draw_text_pair(Canvas& canvas, const Rect& area, const TextPairProps& props, const Frame& frame);
+constexpr ComponentInfo kTextPairInfo = {"text.pair", 1, {false, false, false}};
+
 // ---- text.relative_time@1: How long ago something happened ("12m ago"), kept current ----
 
 enum class TextRelativeTimeAlign : uint8_t { kLeft, kCenter, kRight, kUnknown };
@@ -181,6 +217,7 @@ inline void parse(JsonVariantConst v, TextRelativeTimeAlign& out) {
 
 struct TextRelativeTimeProps {
   int64_t at = {};
+  bool has_at = false;
   Font font = Font::kTiny;
   uint16_t color = theme::kTextMuted;
   TextRelativeTimeAlign align = TextRelativeTimeAlign::kLeft;
@@ -202,7 +239,7 @@ struct TextRotatorProps {
 void draw_text_rotator(Canvas& canvas, const Rect& area, const TextRotatorProps& props, const Frame& frame);
 constexpr ComponentInfo kTextRotatorInfo = {"text.rotator", 1, {true, false, false}};
 
-// ---- temperature@1: A temperature with a degree mark, colored by value from the theme's scale ----
+// ---- temperature@1: A temperature with a degree mark, colored by value from the theme's scale, after an optional label ----
 
 enum class TemperatureUnit : uint8_t { kF, kC, kUnknown };
 inline TemperatureUnit temperature_unit_from(const char* s) {
@@ -245,12 +282,17 @@ inline void parse(JsonVariantConst v, TemperatureAlign& out) {
 }
 
 struct TemperatureProps {
-  int32_t value = {};  // Null draws "--"
+  int32_t value = {};  // Null draws "--" in color
   bool has_value = false;
   TemperatureUnit unit = TemperatureUnit::kF;
+  const char* label = nullptr;  // Drawn before the value in label_color, such as "H"
+  int32_t gap = 1;  // Pixels between the label and the number
   Font font = Font::kXlarge;
+  Font min_font = {};
+  bool has_min_font = false;
   bool colored = true;  // Off uses color
   uint16_t color = theme::kTextPrimary;
+  uint16_t label_color = theme::kTextMuted;
   TemperatureAlign align = TemperatureAlign::kCenter;
 };
 
@@ -330,12 +372,14 @@ inline void parse(JsonVariantConst v, ClockDigitalAlign& out) {
 }
 
 struct ClockDigitalProps {
-  const char* tz = nullptr;
+  const char* tz = nullptr;  // Null uses utc_offset_s
+  int32_t utc_offset_s = 0;
   bool h24 = false;
   bool seconds = false;
-  bool ampm = true;  // AM / PM under the time (12-hour only)
-  bool day_diff = false;  // +1 / -1 when the date differs from the screen's
+  bool ampm = true;  // AM / PM after the time (12-hour only)
   Font font = Font::kLarge;
+  Font min_font = {};
+  bool has_min_font = false;
   uint16_t color = theme::kTextPrimary;
   ClockDigitalAlign align = ClockDigitalAlign::kCenter;
 };
@@ -346,7 +390,8 @@ constexpr ComponentInfo kClockDigitalInfo = {"clock.digital", 1, {true, false, f
 // ---- clock.analog@1: A round face with hour and minute hands ----
 
 struct ClockAnalogProps {
-  const char* tz = nullptr;
+  const char* tz = nullptr;  // Null uses utc_offset_s
+  int32_t utc_offset_s = 0;
   bool second_hand = false;
   uint16_t face_color = theme::kClockFace;
   uint16_t tick_color = theme::kClockTicks;
@@ -379,10 +424,10 @@ struct ImageAssetProps {
 void draw_image_asset(Canvas& canvas, const Rect& area, const ImageAssetProps& props, const Frame& frame);
 constexpr ComponentInfo kImageAssetInfo = {"image.asset", 1, {false, false, false}};
 
-// ---- bar.timer@1: A bar that fills over duration_ms from when its parent started ----
+// ---- bar.timer@1: A bar that fills over duration_s from when its item, or sequence step, started ----
 
 struct BarTimerProps {
-  int32_t duration_ms = {};
+  int32_t duration_s = {};
   uint16_t color = theme::kAccent;
   uint16_t track_color = theme::kTrack;
 };

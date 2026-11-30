@@ -7,10 +7,17 @@
   ],
   "theme": "default",
   "elapsed_ms": 6000,
+  "now": 1795833725,
+  "screen": {
+    "clock_24h": false,
+    "timezone_posix": "EST5EDT,M3.2.0,M11.1.0"
+  },
   "content": {
     "title": "WELCOME",
     "text": "Visitors please sign in at the front desk. Wi-Fi: Guest / password on the card."
   },
+  "settings": {},
+  "assets": {},
   "colors": {
     "a": "#FFAA28",
     "b": "#FFFFFF"

@@ -19,6 +19,18 @@ struct Rect {
   int16_t x = 0, y = 0, w = 0, h = 0;
 };
 
+inline Rect intersect(const Rect& a, const Rect& b) {
+  const int32_t x0 = a.x > b.x ? a.x : b.x, y0 = a.y > b.y ? a.y : b.y;
+  const int32_t x1 = a.x + a.w < b.x + b.w ? a.x + a.w : b.x + b.w;
+  const int32_t y1 = a.y + a.h < b.y + b.h ? a.y + a.h : b.y + b.h;
+  Rect out;
+  out.x = static_cast<int16_t>(x0);
+  out.y = static_cast<int16_t>(y0);
+  out.w = static_cast<int16_t>(x1 > x0 ? x1 - x0 : 0);
+  out.h = static_cast<int16_t>(y1 > y0 ? y1 - y0 : 0);
+  return out;
+}
+
 // What a component needs to know about the moment it's drawn in.
 struct Frame {
   uint32_t now_ms = 0;              // millis()
@@ -26,6 +38,7 @@ struct Frame {
   int64_t now = 0;                  // Unix seconds; 0 until the clock is set
   const char* screen_tz = "UTC0";   // the screen's POSIX TZ
   bool clock_24h = false;           // the screen's clock format
+  Rect clip = {-16384, -16384, 32767, 32767};  // components draw only inside this (and their area)
 };
 
 enum class Font : uint8_t { kTiny, kSmall, kMedium, kLarge, kXlarge, kHuge };
@@ -105,6 +118,136 @@ inline void split(const Rect& area, bool horizontal, int16_t gap, const Size* si
     pos += size + gap;
   }
 }
+
+// The i-th of n equal parts of area (the last takes the remainder), as split() would.
+inline Rect even(const Rect& area, bool horizontal, int16_t gap, uint8_t n, uint8_t i) {
+  if (n == 0) return area;
+  const int32_t length = horizontal ? area.w : area.h;
+  int32_t avail = length - gap * (n - 1);
+  if (avail < 0) avail = 0;
+  const int32_t share = avail / n;
+  int32_t pos = horizontal ? area.x : area.y;
+  const int32_t end = pos + length;
+  for (uint8_t k = 0;; k++) {
+    int32_t size = k + 1 == n ? avail - share * (n - 1) : share;
+    if (size > end - pos) size = end - pos;
+    if (size < 0) size = 0;
+    if (k == i || k + 1 >= n) {
+      return horizontal ? Rect{(int16_t)pos, area.y, (int16_t)size, area.h}
+                        : Rect{area.x, (int16_t)pos, area.w, (int16_t)size};
+    }
+    pos += size + gap;
+  }
+}
+
+// Where a repeat draws item i of n: in a line along horizontal, or in a grid of up to
+// `columns` columns, filled left to right and then down.
+inline Rect cell(const Rect& area, uint8_t i, uint8_t n, uint8_t columns, bool horizontal, int16_t gap) {
+  if (columns == 0) return even(area, horizontal, gap, n, i);
+  const uint8_t cols = columns < n ? columns : n;
+  const uint8_t rows = static_cast<uint8_t>((n + cols - 1) / cols);
+  return even(even(area, false, gap, rows, i / cols), true, gap, cols, i % cols);
+}
+
+// ---- Sequences: one list item at a time ----
+
+struct Step {
+  uint8_t index = 0;               // the item showing
+  uint32_t elapsed_ms = 0;         // since it started
+  bool has_previous = false;       // an item came before it (to slide away from)
+  uint8_t previous = 0;
+  uint32_t previous_elapsed_ms = 0;
+};
+
+// Which item shows elapsed_ms into a sequence whose items last duration(i) ms. After the
+// last, the sequence starts again (loop) or holds the last item.
+template <typename Duration>
+Step sequence_step(uint8_t n, uint32_t elapsed_ms, bool loop, Duration duration) {
+  Step out;
+  uint64_t total = 0;
+  for (uint8_t i = 0; i < n; i++) total += duration(i);
+  uint64_t t = elapsed_ms;
+  const bool wrapped = loop && total > 0 && t >= total;
+  if (loop && total > 0) t %= total;
+  uint64_t start = 0;
+  for (uint8_t i = 0; i < n; i++) {
+    const uint32_t d = duration(i);
+    if (t < start + d || i + 1 == n) {
+      out.index = i;
+      out.elapsed_ms = static_cast<uint32_t>(t - start);
+      break;
+    }
+    start += d;
+  }
+  if (out.index > 0) {
+    out.has_previous = true;
+    out.previous = out.index - 1;
+  } else if (wrapped && n > 1) {
+    out.has_previous = true;
+    out.previous = n - 1;
+  }
+  if (out.has_previous) out.previous_elapsed_ms = duration(out.previous) + out.elapsed_ms;
+  return out;
+}
+
+// ---- Text built from values (layout formats such as "{item.response_ms} ms") ----
+
+template <size_t N>
+struct TextBuf {
+  char s[N] = {};
+  size_t n = 0;
+  // Appends t ("--" for null), truncating to fit.
+  void add(const char* t) {
+    if (t == nullptr) t = "--";
+    while (*t && n + 1 < N) s[n++] = *t++;
+    s[n] = '\0';
+  }
+  void add_int(bool has, int64_t v) {
+    if (!has) return add(nullptr);
+    char b[24];
+    snprintf(b, sizeof b, "%lld", static_cast<long long>(v));
+    add(b);
+  }
+  void add_float(bool has, float v, int places) {
+    if (!has) return add(nullptr);
+    char b[40];
+    snprintf(b, sizeof b, "%.*f", places, static_cast<double>(v));
+    add(b);
+  }
+  const char* c_str() const { return s; }
+};
+
+// ---- Integer maths for drawing, shared with the previewer ----
+
+// Division rounding down (toward minus infinity), as Python's // does.
+inline int32_t floor_div(int32_t a, int32_t b) {
+  const int32_t q = a / b;
+  return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q;
+}
+// Division rounding half up.
+inline int32_t rdiv(int32_t a, int32_t b) { return floor_div(a + b / 2, b); }
+
+// sin of angle (in 1/256 turns) times 1024, from marquee_templates/sine.py.
+inline constexpr int16_t kSine[256] = {
+    0, 25, 50, 75, 100, 125, 150, 175, 200, 224, 249, 273, 297, 321, 345, 369,
+    392, 415, 438, 460, 483, 505, 526, 548, 569, 590, 610, 630, 650, 669, 688, 706,
+    724, 742, 759, 775, 792, 807, 822, 837, 851, 865, 878, 891, 903, 915, 926, 936,
+    946, 955, 964, 972, 980, 987, 993, 999, 1004, 1009, 1013, 1016, 1019, 1021, 1023, 1024,
+    1024, 1024, 1023, 1021, 1019, 1016, 1013, 1009, 1004, 999, 993, 987, 980, 972, 964, 955,
+    946, 936, 926, 915, 903, 891, 878, 865, 851, 837, 822, 807, 792, 775, 759, 742,
+    724, 706, 688, 669, 650, 630, 610, 590, 569, 548, 526, 505, 483, 460, 438, 415,
+    392, 369, 345, 321, 297, 273, 249, 224, 200, 175, 150, 125, 100, 75, 50, 25,
+    0, -25, -50, -75, -100, -125, -150, -175, -200, -224, -249, -273, -297, -321, -345, -369,
+    -392, -415, -438, -460, -483, -505, -526, -548, -569, -590, -610, -630, -650, -669, -688, -706,
+    -724, -742, -759, -775, -792, -807, -822, -837, -851, -865, -878, -891, -903, -915, -926, -936,
+    -946, -955, -964, -972, -980, -987, -993, -999, -1004, -1009, -1013, -1016, -1019, -1021, -1023, -1024,
+    -1024, -1024, -1023, -1021, -1019, -1016, -1013, -1009, -1004, -999, -993, -987, -980, -972, -964, -955,
+    -946, -936, -926, -915, -903, -891, -878, -865, -851, -837, -822, -807, -792, -775, -759, -742,
+    -724, -706, -688, -669, -650, -630, -610, -590, -569, -548, -526, -505, -483, -460, -438, -415,
+    -392, -369, -345, -321, -297, -273, -249, -224, -200, -175, -150, -125, -100, -75, -50, -25,
+};
+inline int32_t isin(int32_t angle) { return kSine[angle & 255]; }
+inline int32_t icos(int32_t angle) { return kSine[(angle + 64) & 255]; }
 
 constexpr uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
   return static_cast<uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));

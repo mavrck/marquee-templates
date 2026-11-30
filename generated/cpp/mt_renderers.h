@@ -6,7 +6,12 @@
 #include <new>
 
 #include "mt_alert_v1_layout.h"
+#include "mt_clock_cities_v1_layout.h"
 #include "mt_message_scroll_v1_layout.h"
+#include "mt_monitor_site_v1_layout.h"
+#include "mt_news_headlines_v1_layout.h"
+#include "mt_weather_forecast_v1_layout.h"
+#include "mt_weather_today_v1_layout.h"
 
 namespace mt {
 
@@ -38,12 +43,17 @@ struct Erased {
 
 constexpr Renderer kRenderers[] = {
     {alert_v1::kRef, alert_v1::kUse, sizeof(alert_v1::Content), sizeof(alert_v1::Settings), detail::Erased<alert_v1::Content, alert_v1::Settings, alert_v1::draw>::reset, detail::Erased<alert_v1::Content, alert_v1::Settings, alert_v1::draw>::parse_content, detail::Erased<alert_v1::Content, alert_v1::Settings, alert_v1::draw>::parse_settings, detail::Erased<alert_v1::Content, alert_v1::Settings, alert_v1::draw>::draw, alert_v1::kRedraw},
+    {clock_cities_v1::kRef, clock_cities_v1::kUse, sizeof(clock_cities_v1::Content), sizeof(clock_cities_v1::Settings), detail::Erased<clock_cities_v1::Content, clock_cities_v1::Settings, clock_cities_v1::draw>::reset, detail::Erased<clock_cities_v1::Content, clock_cities_v1::Settings, clock_cities_v1::draw>::parse_content, detail::Erased<clock_cities_v1::Content, clock_cities_v1::Settings, clock_cities_v1::draw>::parse_settings, detail::Erased<clock_cities_v1::Content, clock_cities_v1::Settings, clock_cities_v1::draw>::draw, clock_cities_v1::kRedraw},
     {message_scroll_v1::kRef, message_scroll_v1::kUse, sizeof(message_scroll_v1::Content), sizeof(message_scroll_v1::Settings), detail::Erased<message_scroll_v1::Content, message_scroll_v1::Settings, message_scroll_v1::draw>::reset, detail::Erased<message_scroll_v1::Content, message_scroll_v1::Settings, message_scroll_v1::draw>::parse_content, detail::Erased<message_scroll_v1::Content, message_scroll_v1::Settings, message_scroll_v1::draw>::parse_settings, detail::Erased<message_scroll_v1::Content, message_scroll_v1::Settings, message_scroll_v1::draw>::draw, message_scroll_v1::kRedraw},
+    {monitor_site_v1::kRef, monitor_site_v1::kUse, sizeof(monitor_site_v1::Content), sizeof(monitor_site_v1::Settings), detail::Erased<monitor_site_v1::Content, monitor_site_v1::Settings, monitor_site_v1::draw>::reset, detail::Erased<monitor_site_v1::Content, monitor_site_v1::Settings, monitor_site_v1::draw>::parse_content, detail::Erased<monitor_site_v1::Content, monitor_site_v1::Settings, monitor_site_v1::draw>::parse_settings, detail::Erased<monitor_site_v1::Content, monitor_site_v1::Settings, monitor_site_v1::draw>::draw, monitor_site_v1::kRedraw},
+    {news_headlines_v1::kRef, news_headlines_v1::kUse, sizeof(news_headlines_v1::Content), sizeof(news_headlines_v1::Settings), detail::Erased<news_headlines_v1::Content, news_headlines_v1::Settings, news_headlines_v1::draw>::reset, detail::Erased<news_headlines_v1::Content, news_headlines_v1::Settings, news_headlines_v1::draw>::parse_content, detail::Erased<news_headlines_v1::Content, news_headlines_v1::Settings, news_headlines_v1::draw>::parse_settings, detail::Erased<news_headlines_v1::Content, news_headlines_v1::Settings, news_headlines_v1::draw>::draw, news_headlines_v1::kRedraw},
+    {weather_forecast_v1::kRef, weather_forecast_v1::kUse, sizeof(weather_forecast_v1::Content), sizeof(weather_forecast_v1::Settings), detail::Erased<weather_forecast_v1::Content, weather_forecast_v1::Settings, weather_forecast_v1::draw>::reset, detail::Erased<weather_forecast_v1::Content, weather_forecast_v1::Settings, weather_forecast_v1::draw>::parse_content, detail::Erased<weather_forecast_v1::Content, weather_forecast_v1::Settings, weather_forecast_v1::draw>::parse_settings, detail::Erased<weather_forecast_v1::Content, weather_forecast_v1::Settings, weather_forecast_v1::draw>::draw, weather_forecast_v1::kRedraw},
+    {weather_today_v1::kRef, weather_today_v1::kUse, sizeof(weather_today_v1::Content), sizeof(weather_today_v1::Settings), detail::Erased<weather_today_v1::Content, weather_today_v1::Settings, weather_today_v1::draw>::reset, detail::Erased<weather_today_v1::Content, weather_today_v1::Settings, weather_today_v1::draw>::parse_content, detail::Erased<weather_today_v1::Content, weather_today_v1::Settings, weather_today_v1::draw>::parse_settings, detail::Erased<weather_today_v1::Content, weather_today_v1::Settings, weather_today_v1::draw>::draw, weather_today_v1::kRedraw},
 };
-constexpr size_t kRendererCount = 2;
+constexpr size_t kRendererCount = 7;
 
 // The X-Matrix-Templates header for these renderers.
-constexpr const char* kSupportedTemplates = "alert@1, message.scroll@1";
+constexpr const char* kSupportedTemplates = "alert@1, clock.cities@1, message.scroll@1, monitor.site@1, news.headlines@1, weather.forecast@1, weather.today@1";
 
 inline const Renderer* find_renderer(const char* key, int version) {
   char ref[48];
