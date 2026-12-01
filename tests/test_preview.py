@@ -67,7 +67,7 @@ def test_wrapped_lines_keep_their_descenders():
 def test_a_png_per_example_and_display_size(tmp_path):
     written = {p.name for p in preview.generate(REPO, tmp_path, gfx_dir=GFX)}
     examples = [f"{c.key}-{e}" for c in REPO.contracts if c.layout for e in c.examples]
-    assert "clock.cities-four-cities-analog" in examples and len(examples) == 11
+    assert "clock.cities-four-cities-analog" in examples and len(examples) == 14
     assert written == {f"{e}-{w}x{h}.png" for e in examples for w, h in REPO.display_sizes}
     assert (64, 64) in REPO.display_sizes and (256, 64) in REPO.display_sizes
     written = preview.generate(REPO, tmp_path, gfx_dir=GFX, sizes=[(96, 32)])

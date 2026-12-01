@@ -3,7 +3,7 @@
 # Wide (two to four panels in a row), as in news_arduino:
 #
 #   +------------+---------------------------------------------------+
-#   |   (logo)   |  NASA picks a landing site for its next lunar     |  word-wrapped, as large as fits
+#   |   (logo)   |  NASA picks a landing site for its next lunar     |  word-wrapped
 #   |            |  rover                                            |
 #   |    3/5     |                                                   |
 #   |  12m ago   |                                                   |
@@ -11,7 +11,7 @@
 #   +------------+---------------------------------------------------+
 #
 # A source without a logo shows its name instead. One panel: the position and age above
-# the headline. Square: the logo and source name above a larger headline.
+# the headline. Square: the logo and source name above the headline.
 
 schema: 1
 template: news.headlines@1
@@ -55,8 +55,7 @@ root:
             - padding: [2, 4, 2, 2]
               text.wrap: &title
                 text: $item.title
-                font: small
-                min_font: tiny
+                font: tiny          # always, so headlines of any length look the same
                 max_lines: 6
         - size: 2
           when: settings.timer_bar
@@ -80,7 +79,7 @@ variants:
                 - when: settings.show_age
                   text.relative_time: { <<: *age, align: right }
             - padding: [1, 1, 1, 1]
-              text.wrap: { <<: *title, max_lines: 6 }
+              text.wrap: *title
             - size: 2
               when: settings.timer_bar
               bar.timer: *timer
@@ -110,7 +109,7 @@ variants:
                       when: settings.show_age
                       text.relative_time: { <<: *age, align: left }
             - padding: [2, 4, 4, 4]
-              text.wrap: { <<: *title, font: medium, max_lines: 5 }
+              text.wrap: *title
             - size: 3
               when: settings.timer_bar
               bar.timer: *timer

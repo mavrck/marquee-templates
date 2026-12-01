@@ -25,9 +25,11 @@ colors:
     warning: '#FF9F0A'
     danger: '#FF3B30'
   clock:
-    face: '#1C1E28'
-    ticks: '#787D91'
-    hands: '#EBEEF5'
+    face: '#000000'         # a lit face, however dark, washes out the hands on the panels
+    rim: '#283C6E'
+    ticks: '#5A78B4'
+    hour: '#FFAA28'
+    minute: '#EBEEF5'
     second: '#FF3C32'
   calendar:
     page: '#1C1E28'

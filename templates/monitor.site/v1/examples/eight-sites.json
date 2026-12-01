@@ -1,0 +1,44 @@
+{
+  "sites": [
+    {
+      "name": "Website",
+      "status": "up",
+      "response_ms": 182
+    },
+    {
+      "name": "Shop",
+      "status": "down",
+      "response_ms": null
+    },
+    {
+      "name": "Status page",
+      "status": "unknown",
+      "response_ms": null
+    },
+    {
+      "name": "Documentation portal",
+      "status": "up",
+      "response_ms": 1043
+    },
+    {
+      "name": "API",
+      "status": "up",
+      "response_ms": 12
+    },
+    {
+      "name": "Blog",
+      "status": "up",
+      "response_ms": 230
+    },
+    {
+      "name": "Mail",
+      "status": "up",
+      "response_ms": 88
+    },
+    {
+      "name": "Support",
+      "status": "down",
+      "response_ms": null
+    }
+  ]
+}

@@ -81,6 +81,8 @@ void draw_text_pair(Canvas&, const Rect& area, const TextPairProps& p, const Fra
 STUB(text_relative_time, TextRelativeTimeProps)
 STUB(text_rotator, TextRotatorProps)
 STUB(temperature, TemperatureProps)
+STUB(temperature_high_low, TemperatureHighLowProps)
+STUB(weather_precip, WeatherPrecipProps)
 STUB(weather_icon, WeatherIconProps)
 STUB(clock_digital, ClockDigitalProps)
 STUB(clock_analog, ClockAnalogProps)
@@ -312,11 +314,17 @@ int main(int argc, char** argv) {
     t::draw(canvas, screen, c, s, frame);
     // A row per site (64 / 3 = 21 px, the last 22): dot, name, then the time or DOWN.
     CHECK(calls.size() == 9);
-    CHECK(drew(0, "status_dot", {4, 0, 6, 21}, "up"));
-    CHECK(drew(2, "text_label", {213, 0, 40, 21}, "182 ms"));
-    CHECK(drew(5, "text_label", {213, 21, 40, 21}, "DOWN"));
-    CHECK(drew(8, "text_label", {213, 42, 40, 22}, "--"));
+    CHECK(drew(0, "status_dot", {4, 0, 11, 21}, "up"));
+    CHECK(drew(2, "text_label", {187, 0, 66, 21}, "182 ms"));
+    CHECK(drew(5, "text_label", {187, 21, 66, 21}, "DOWN"));
+    CHECK(drew(8, "text_label", {187, 42, 66, 22}, "--"));
     CHECK(calls.size() == 9 && calls[5].color == theme::kStatusDown);
+
+    s.show_response_time = false;
+    calls.clear();
+    t::draw(canvas, screen, c, s, frame);
+    CHECK(drew(2, "text_label", {187, 0, 66, 21}, "UP"));
+    CHECK(calls.size() == 9 && calls[2].color == theme::kStatusUp);
   }
 
   {
@@ -352,12 +360,13 @@ int main(int argc, char** argv) {
     parse(load(dir + "/weather.forecast/v1/examples/three-days.json").as<JsonVariantConst>(), *c);
     calls.clear();
     t::draw(canvas, screen, *c, s, frame);
-    // Three days: label, icon, high, low, and the chance of rain only when it's 20% or more.
-    CHECK(calls.size() == 14);
+    // Three days: label, icon, high and low, and the chance of rain only when it's 20% or more.
+    CHECK(calls.size() == 11);
     CHECK(drew(0, "text_label", {0, 1, 85, 8}, "TODAY"));
-    CHECK(calls.size() == 14 && calls[0].color == theme::kAccent && calls[5].color == theme::kTextSecondary);
-    CHECK(drew(4, "text_label", {0, 55, 85, 9}, "80%"));
-    CHECK(drew(13, "text_label", {170, 55, 86, 9}, "20%"));
+    CHECK(calls.size() == 11 && calls[0].color == theme::kAccent && calls[4].color == theme::kTextSecondary);
+    CHECK(drew(2, "temperature_high_low", {1, 46, 83, 9}, ""));
+    CHECK(drew(3, "weather_precip", {0, 55, 85, 9}, ""));
+    CHECK(drew(10, "weather_precip", {170, 55, 86, 9}, ""));
     delete c;
   }
 

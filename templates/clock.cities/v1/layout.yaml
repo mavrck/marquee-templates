@@ -4,7 +4,7 @@
 #
 #   +----------------+----------------+----------------+----------------+
 #   |   Cincinnati   |     London     |     Dubai      |     Tokyo      |
-#   |                |                |                |                |
+#   |     ------     |     ------     |     ------     |     ------     |
 #   |    9:42 PM     |    2:42 AM     |    6:42 AM     |   11:42 AM     |   or an analog face
 #   +----------------+----------------+----------------+----------------+
 #
@@ -19,27 +19,36 @@ root:
   repeat:
     items: $content.cities
     each: &city
-      column:
-        - size: 12
-          padding: [3, 1, 0, 1]
-          text.scroll: &name
-            text: $item.name
-            font: tiny
-            mode: overflow
-            align: center
-            color: $theme.text.secondary
-        - choose:
-            - when: settings.style == analog
-              padding: [2, 0, 2, 0]
+      choose:
+        - when: settings.style == analog
+          column:
+            - size: 12
+              padding: [3, 1, 0, 1]
+              text.scroll: &name
+                text: $item.name
+                font: tiny
+                mode: overflow
+                align: center
+                color: $theme.accent
+            - padding: [2, 0, 2, 0]
               clock.analog:
                 tz: $item.timezone_posix
                 utc_offset_s: $item.utc_offset_s
-            - clock.digital:
+        - column:
+            - size: 19
+              padding: [10, 1, 0, 1]
+              text.scroll: *name
+            - size: 4
+              padding: [2, 16, 1, 16]
+              bar.color: { color: $theme.clock.rim }
+            - padding: [2, 2, 9, 2]
+              clock.digital:
                 tz: $item.timezone_posix
                 utc_offset_s: $item.utc_offset_s
                 h24: $screen.clock_24h
                 font: xlarge
                 min_font: tiny
+                ampm_color: $theme.clock.ticks
 
 variants:
   - name: One panel
@@ -87,6 +96,7 @@ variants:
                     h24: $screen.clock_24h
                     font: medium
                     min_font: tiny
+                    ampm_color: $theme.clock.ticks
 
   - name: Square
     match: { min_height: 128 }

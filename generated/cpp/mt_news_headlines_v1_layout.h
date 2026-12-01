@@ -59,8 +59,7 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             const Rect r10 = inset(r5[1], 1, 1, 1, 1);
             TextWrapProps p;
             p.text = item.title;
-            p.font = Font::kSmall;
-            p.min_font = Font::kTiny;
+            p.font = Font::kTiny;
             p.max_lines = 6;
             draw_text_wrap(canvas, r10, p, frame);
           }
@@ -176,9 +175,8 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             const Rect r15 = inset(r5[1], 2, 4, 4, 4);
             TextWrapProps p;
             p.text = item.title;
-            p.font = Font::kMedium;
-            p.min_font = Font::kTiny;
-            p.max_lines = 5;
+            p.font = Font::kTiny;
+            p.max_lines = 6;
             draw_text_wrap(canvas, r15, p, frame);
           }
           if (s.timer_bar) {
@@ -285,8 +283,7 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
               const Rect r14 = inset(r7[1], 2, 4, 2, 2);
               TextWrapProps p;
               p.text = item.title;
-              p.font = Font::kSmall;
-              p.min_font = Font::kTiny;
+              p.font = Font::kTiny;
               p.max_lines = 6;
               draw_text_wrap(canvas, r14, p, frame);
             }

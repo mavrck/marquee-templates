@@ -168,6 +168,39 @@ components:
       label_color: { type: color, theme: text.muted }
       align: { type: enum, values: [left, center, right], default: center }
 
+  temperature.high_low:
+    version: 1
+    summary: A day's high and low on one line ("48° 35°"), the high colored by value, the low muted
+    note: >-
+      Drawn as [high][mark][gap][low][mark], aligned as a whole, with temperature's degree
+      marks. When that's wider than the area, both marks are left off. Null draws "--" in
+      color (the high) or low_color, without a mark.
+    size: { min: [24, 8] }
+    inputs:
+      high: { type: int, nullable: true }
+      low: { type: int, nullable: true }
+      unit: { type: enum, values: [F, C], default: F }
+      gap: { type: int, default: 2, range: [0, 16], note: Pixels between the high and the low }
+      font: { type: font, default: tiny }
+      colored: { type: bool, default: true, note: Off draws the high in color }
+      color: { type: color, theme: text.primary }
+      low_color: { type: color, theme: text.muted }
+      align: { type: enum, values: [left, center, right], default: center }
+
+  weather.precip:
+    version: 1
+    summary: A raindrop and the chance of rain ("80%")
+    note: >-
+      Drawn as [drop][2 px][percent], aligned as a whole. The drop is 5 x 7, centered on the
+      capitals' height; its rows, top to bottom, are 1, 1, 3, 3, 5, 5 and 3 px wide.
+    size: { min: [24, 8] }
+    inputs:
+      chance: { type: int, required: true, note: Percent }
+      font: { type: font, default: tiny }
+      color: { type: color, theme: accent }
+      drop_color: { type: color, theme: accent }
+      align: { type: enum, values: [left, center, right], default: center }
+
   weather.icon:
     version: 1
     summary: The icon for a weather condition, sun or moon by is_day, animated or still
@@ -192,7 +225,8 @@ components:
       12-hour time is "9:42", 24-hour "21:42"; seconds add ":05". AM / PM follows in the
       tiny font, top-aligned with the digits, 1 px after them (none after the tiny font
       itself). "--:--" until the clock is set. Fonts step down from font to min_font until
-      the whole fits.
+      the widest time fits ("00:00", with the seconds and AM when shown), so the size is the
+      same at every hour and for every clock in areas of one size.
     size: { min: [24, 8], natural: [64, 24] }
     inputs:
       tz: { type: tz, nullable: true, note: Null uses utc_offset_s }
@@ -203,6 +237,7 @@ components:
       font: { type: font, default: large }
       min_font: { type: font, nullable: true }
       color: { type: color, theme: text.primary }
+      ampm_color: { type: color, nullable: true, note: Null uses color }
       align: { type: enum, values: [left, center, right], default: center }
     behavior: { ticks: 1s }
 
@@ -210,9 +245,11 @@ components:
     version: 1
     summary: A round face with hour and minute hands
     note: >-
-      The face is the largest circle that fits, centered, with a tick at each hour (longer
-      at 12, 3, 6 and 9). Hands are 50%, 80% and 90% of the radius, at angles from the
-      shared sine table (256 steps a turn).
+      The face is the largest circle that fits, centered, with a rim and a tick at each hour
+      (longer at 12, 3, 6 and 9). Hands are 50%, 80% and 90% of the radius, at angles from the
+      shared sine table (256 steps a turn). With a radius of 16 px or more the hour hand is 3
+      px thick and the minute hand 2; smaller clocks' are 2 and 1. The hour hand is drawn over
+      the minute hand, and a dot in its color covers the center.
     size: { min: [16, 16], natural: [44, 44], aspect: square }
     inputs:
       tz: { type: tz, nullable: true, note: Null uses utc_offset_s }
@@ -220,7 +257,9 @@ components:
       second_hand: { type: bool, default: false }
       face_color: { type: color, theme: clock.face }
       tick_color: { type: color, theme: clock.ticks }
-      hand_color: { type: color, theme: clock.hands }
+      rim_color: { type: color, theme: clock.rim }
+      hour_color: { type: color, theme: clock.hour }
+      minute_color: { type: color, theme: clock.minute }
       second_color: { type: color, theme: clock.second }
     behavior: { ticks: 1s }
 

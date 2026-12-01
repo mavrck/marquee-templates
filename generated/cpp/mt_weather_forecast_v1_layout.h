@@ -9,7 +9,7 @@
 namespace mt {
 namespace weather_forecast_v1 {
 
-// Uses: temperature, text.label, weather.icon
+// Uses: temperature, temperature.high_low, text.label, weather.icon, weather.precip
 constexpr Redraw kRedraw = {false, true, false};
 
 // Draws the template into area (the whole canvas, usually), choosing the layout for its size.
@@ -81,9 +81,9 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
         (void)item;
         const Rect r3 = cell(area, i2, n1, 0, true, 0);
         {
-          static constexpr Size sizes5[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}};
-          Rect r4[5];
-          split(r3, false, 0, sizes5, 5, r4);
+          static constexpr Size sizes5[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}};
+          Rect r4[4];
+          split(r3, false, 0, sizes5, 4, r4);
           {
             const Rect r6 = inset(r4[0], 1, 0, 0, 0);
             bool chosen7 = false;
@@ -113,32 +113,19 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             draw_weather_icon(canvas, r8, p, frame);
           }
           {
-            TemperatureProps p;
-            p.has_value = item.has_high;
-            if (p.has_value) p.value = item.high;
-            p.unit = temperature_unit_from(to_string(c.units.temp));
-            p.font = Font::kTiny;
-            draw_temperature(canvas, r4[2], p, frame);
-          }
-          {
-            TemperatureProps p;
-            p.has_value = item.has_low;
-            if (p.has_value) p.value = item.low;
-            p.unit = temperature_unit_from(to_string(c.units.temp));
-            p.font = Font::kTiny;
-            p.colored = false;
-            p.color = theme::kTextMuted;
-            draw_temperature(canvas, r4[3], p, frame);
+            const Rect r9 = inset(r4[2], 0, 1, 0, 1);
+            TemperatureHighLowProps p;
+            p.has_high = item.has_high;
+            if (p.has_high) p.high = item.high;
+            p.has_low = item.has_low;
+            if (p.has_low) p.low = item.low;
+            p.unit = temperature_high_low_unit_from(to_string(c.units.temp));
+            draw_temperature_high_low(canvas, r9, p, frame);
           }
           if ((item.precip_chance >= s.precip_min_pct)) {
-            TextBuf<13> text9;
-            text9.add_int(true, static_cast<int64_t>(item.precip_chance));
-            text9.add("%");
-            TextLabelProps p;
-            p.text = text9.c_str();
-            p.color = theme::kAccent;
-            p.align = TextLabelAlign::kCenter;
-            draw_text_label(canvas, r4[4], p, frame);
+            WeatherPrecipProps p;
+            p.chance = item.precip_chance;
+            draw_weather_precip(canvas, r4[3], p, frame);
           }
         }
       }
@@ -155,9 +142,9 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
         (void)item;
         const Rect r3 = cell(area, i2, n1, 0, true, 0);
         {
-          static constexpr Size sizes5[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}};
-          Rect r4[5];
-          split(r3, false, 0, sizes5, 5, r4);
+          static constexpr Size sizes5[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}};
+          Rect r4[4];
+          split(r3, false, 0, sizes5, 4, r4);
           {
             const Rect r6 = inset(r4[0], 1, 0, 0, 0);
             bool chosen7 = false;
@@ -187,32 +174,19 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             draw_weather_icon(canvas, r8, p, frame);
           }
           {
-            TemperatureProps p;
-            p.has_value = item.has_high;
-            if (p.has_value) p.value = item.high;
-            p.unit = temperature_unit_from(to_string(c.units.temp));
-            p.font = Font::kTiny;
-            draw_temperature(canvas, r4[2], p, frame);
-          }
-          {
-            TemperatureProps p;
-            p.has_value = item.has_low;
-            if (p.has_value) p.value = item.low;
-            p.unit = temperature_unit_from(to_string(c.units.temp));
-            p.font = Font::kTiny;
-            p.colored = false;
-            p.color = theme::kTextMuted;
-            draw_temperature(canvas, r4[3], p, frame);
+            const Rect r9 = inset(r4[2], 0, 1, 0, 1);
+            TemperatureHighLowProps p;
+            p.has_high = item.has_high;
+            if (p.has_high) p.high = item.high;
+            p.has_low = item.has_low;
+            if (p.has_low) p.low = item.low;
+            p.unit = temperature_high_low_unit_from(to_string(c.units.temp));
+            draw_temperature_high_low(canvas, r9, p, frame);
           }
           if ((item.precip_chance >= s.precip_min_pct)) {
-            TextBuf<13> text9;
-            text9.add_int(true, static_cast<int64_t>(item.precip_chance));
-            text9.add("%");
-            TextLabelProps p;
-            p.text = text9.c_str();
-            p.color = theme::kAccent;
-            p.align = TextLabelAlign::kCenter;
-            draw_text_label(canvas, r4[4], p, frame);
+            WeatherPrecipProps p;
+            p.chance = item.precip_chance;
+            draw_weather_precip(canvas, r4[3], p, frame);
           }
         }
       }
@@ -229,9 +203,9 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
         (void)item;
         const Rect r3 = cell(area, i2, n1, 2, true, 0);
         {
-          static constexpr Size sizes5[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}};
-          Rect r4[5];
-          split(r3, false, 0, sizes5, 5, r4);
+          static constexpr Size sizes5[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}};
+          Rect r4[4];
+          split(r3, false, 0, sizes5, 4, r4);
           {
             const Rect r6 = inset(r4[0], 1, 0, 0, 0);
             bool chosen7 = false;
@@ -261,32 +235,19 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             draw_weather_icon(canvas, r8, p, frame);
           }
           {
-            TemperatureProps p;
-            p.has_value = item.has_high;
-            if (p.has_value) p.value = item.high;
-            p.unit = temperature_unit_from(to_string(c.units.temp));
-            p.font = Font::kTiny;
-            draw_temperature(canvas, r4[2], p, frame);
-          }
-          {
-            TemperatureProps p;
-            p.has_value = item.has_low;
-            if (p.has_value) p.value = item.low;
-            p.unit = temperature_unit_from(to_string(c.units.temp));
-            p.font = Font::kTiny;
-            p.colored = false;
-            p.color = theme::kTextMuted;
-            draw_temperature(canvas, r4[3], p, frame);
+            const Rect r9 = inset(r4[2], 0, 1, 0, 1);
+            TemperatureHighLowProps p;
+            p.has_high = item.has_high;
+            if (p.has_high) p.high = item.high;
+            p.has_low = item.has_low;
+            if (p.has_low) p.low = item.low;
+            p.unit = temperature_high_low_unit_from(to_string(c.units.temp));
+            draw_temperature_high_low(canvas, r9, p, frame);
           }
           if ((item.precip_chance >= s.precip_min_pct)) {
-            TextBuf<13> text9;
-            text9.add_int(true, static_cast<int64_t>(item.precip_chance));
-            text9.add("%");
-            TextLabelProps p;
-            p.text = text9.c_str();
-            p.color = theme::kAccent;
-            p.align = TextLabelAlign::kCenter;
-            draw_text_label(canvas, r4[4], p, frame);
+            WeatherPrecipProps p;
+            p.chance = item.precip_chance;
+            draw_weather_precip(canvas, r4[3], p, frame);
           }
         }
       }
@@ -303,9 +264,9 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
         (void)item;
         const Rect r3 = cell(area, i2, n1, 0, true, 0);
         {
-          static constexpr Size sizes5[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}};
-          Rect r4[5];
-          split(r3, false, 0, sizes5, 5, r4);
+          static constexpr Size sizes5[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 9}, {SizeKind::kPx, 9}};
+          Rect r4[4];
+          split(r3, false, 0, sizes5, 4, r4);
           {
             const Rect r6 = inset(r4[0], 1, 0, 0, 0);
             bool chosen7 = false;
@@ -335,32 +296,19 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             draw_weather_icon(canvas, r8, p, frame);
           }
           {
-            TemperatureProps p;
-            p.has_value = item.has_high;
-            if (p.has_value) p.value = item.high;
-            p.unit = temperature_unit_from(to_string(c.units.temp));
-            p.font = Font::kTiny;
-            draw_temperature(canvas, r4[2], p, frame);
-          }
-          {
-            TemperatureProps p;
-            p.has_value = item.has_low;
-            if (p.has_value) p.value = item.low;
-            p.unit = temperature_unit_from(to_string(c.units.temp));
-            p.font = Font::kTiny;
-            p.colored = false;
-            p.color = theme::kTextMuted;
-            draw_temperature(canvas, r4[3], p, frame);
+            const Rect r9 = inset(r4[2], 0, 1, 0, 1);
+            TemperatureHighLowProps p;
+            p.has_high = item.has_high;
+            if (p.has_high) p.high = item.high;
+            p.has_low = item.has_low;
+            if (p.has_low) p.low = item.low;
+            p.unit = temperature_high_low_unit_from(to_string(c.units.temp));
+            draw_temperature_high_low(canvas, r9, p, frame);
           }
           if ((item.precip_chance >= s.precip_min_pct)) {
-            TextBuf<13> text9;
-            text9.add_int(true, static_cast<int64_t>(item.precip_chance));
-            text9.add("%");
-            TextLabelProps p;
-            p.text = text9.c_str();
-            p.color = theme::kAccent;
-            p.align = TextLabelAlign::kCenter;
-            draw_text_label(canvas, r4[4], p, frame);
+            WeatherPrecipProps p;
+            p.chance = item.precip_chance;
+            draw_weather_precip(canvas, r4[3], p, frame);
           }
         }
       }

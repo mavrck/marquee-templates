@@ -1,12 +1,12 @@
-# A column per day: the day, an icon, the high and low, and the chance of rain when it's
-# at least precip_min_pct.
+# A column per day: the day, an icon, the high and low on one line, and a raindrop with the
+# chance of rain when it's at least precip_min_pct.
 #
 #   +--------+--------+--------+--------+--------+--------+--------+
 #   | TODAY  |  SAT   |  SUN   |  MON   |  TUE   |  WED   |  THU   |  today in the accent color
 #   | (icon) | (icon) | (icon) | (icon) | (icon) | (icon) | (icon) |
-#   |  48o   |  52o   |  45o   |  ...   |        |        |        |  high, by temperature
-#   |  35o   |  38o   |  30o   |        |        |        |        |  low
-#   |  80%   |        |  20%   |        |        |        |        |
+#   |        |        |        |        |        |        |        |
+#   |48o 35o |52o 38o |45o 30o |  ...   |        |        |        |  high by temperature, low muted
+#   | (o)80% |        | (o)20% |        |        |        |        |
 #   +--------+--------+--------+--------+--------+--------+--------+
 #
 # The narrower the display, the fewer days fit: 7 on four panels, 5 on three, 4 on two.
@@ -32,20 +32,15 @@ root:
             condition: $item.condition
             animate: false
         - size: 9
-          temperature:
-            value: $item.high
+          padding: [0, 1]     # keeps neighboring days apart when columns are narrow
+          temperature.high_low:
+            high: $item.high
+            low: $item.low
             unit: $content.units.temp
-            font: tiny
-        - size: 9
-          temperature:
-            value: $item.low
-            unit: $content.units.temp
-            font: tiny
-            colored: false
-            color: $theme.text.muted
         - size: 9
           when: item.precip_chance >= settings.precip_min_pct
-          text.label: { text: '{item.precip_chance}%', align: center, color: $theme.accent }
+          weather.precip:
+            chance: $item.precip_chance
 
 variants:
   - name: One panel

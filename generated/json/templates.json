@@ -2712,6 +2712,14 @@
       "version": 1,
       "summary": "A temperature with a degree mark, colored by value from the theme's scale, after an optional label"
     },
+    "temperature.high_low": {
+      "version": 1,
+      "summary": "A day's high and low on one line (\"48\u00b0 35\u00b0\"), the high colored by value, the low muted"
+    },
+    "weather.precip": {
+      "version": 1,
+      "summary": "A raindrop and the chance of rain (\"80%\")"
+    },
     "weather.icon": {
       "version": 1,
       "summary": "The icon for a weather condition, sun or moon by is_day, animated or still"

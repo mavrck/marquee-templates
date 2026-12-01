@@ -299,6 +299,99 @@ struct TemperatureProps {
 void draw_temperature(Canvas& canvas, const Rect& area, const TemperatureProps& props, const Frame& frame);
 constexpr ComponentInfo kTemperatureInfo = {"temperature", 1, {false, false, false}};
 
+// ---- temperature.high_low@1: A day's high and low on one line ("48° 35°"), the high colored by value, the low muted ----
+
+enum class TemperatureHighLowUnit : uint8_t { kF, kC, kUnknown };
+inline TemperatureHighLowUnit temperature_high_low_unit_from(const char* s) {
+  if (s == nullptr) return TemperatureHighLowUnit::kUnknown;
+  if (strcmp(s, "F") == 0) return TemperatureHighLowUnit::kF;
+  if (strcmp(s, "C") == 0) return TemperatureHighLowUnit::kC;
+  return TemperatureHighLowUnit::kUnknown;
+}
+inline const char* to_string(TemperatureHighLowUnit v) {
+  switch (v) {
+    case TemperatureHighLowUnit::kF: return "F";
+    case TemperatureHighLowUnit::kC: return "C";
+    case TemperatureHighLowUnit::kUnknown: return "unknown";
+  }
+  return "unknown";
+}
+inline void parse(JsonVariantConst v, TemperatureHighLowUnit& out) {
+  if (v.is<const char*>()) out = temperature_high_low_unit_from(v.as<const char*>());
+}
+
+enum class TemperatureHighLowAlign : uint8_t { kLeft, kCenter, kRight, kUnknown };
+inline TemperatureHighLowAlign temperature_high_low_align_from(const char* s) {
+  if (s == nullptr) return TemperatureHighLowAlign::kUnknown;
+  if (strcmp(s, "left") == 0) return TemperatureHighLowAlign::kLeft;
+  if (strcmp(s, "center") == 0) return TemperatureHighLowAlign::kCenter;
+  if (strcmp(s, "right") == 0) return TemperatureHighLowAlign::kRight;
+  return TemperatureHighLowAlign::kUnknown;
+}
+inline const char* to_string(TemperatureHighLowAlign v) {
+  switch (v) {
+    case TemperatureHighLowAlign::kLeft: return "left";
+    case TemperatureHighLowAlign::kCenter: return "center";
+    case TemperatureHighLowAlign::kRight: return "right";
+    case TemperatureHighLowAlign::kUnknown: return "unknown";
+  }
+  return "unknown";
+}
+inline void parse(JsonVariantConst v, TemperatureHighLowAlign& out) {
+  if (v.is<const char*>()) out = temperature_high_low_align_from(v.as<const char*>());
+}
+
+struct TemperatureHighLowProps {
+  int32_t high = {};
+  bool has_high = false;
+  int32_t low = {};
+  bool has_low = false;
+  TemperatureHighLowUnit unit = TemperatureHighLowUnit::kF;
+  int32_t gap = 2;  // Pixels between the high and the low
+  Font font = Font::kTiny;
+  bool colored = true;  // Off draws the high in color
+  uint16_t color = theme::kTextPrimary;
+  uint16_t low_color = theme::kTextMuted;
+  TemperatureHighLowAlign align = TemperatureHighLowAlign::kCenter;
+};
+
+void draw_temperature_high_low(Canvas& canvas, const Rect& area, const TemperatureHighLowProps& props, const Frame& frame);
+constexpr ComponentInfo kTemperatureHighLowInfo = {"temperature.high_low", 1, {false, false, false}};
+
+// ---- weather.precip@1: A raindrop and the chance of rain ("80%") ----
+
+enum class WeatherPrecipAlign : uint8_t { kLeft, kCenter, kRight, kUnknown };
+inline WeatherPrecipAlign weather_precip_align_from(const char* s) {
+  if (s == nullptr) return WeatherPrecipAlign::kUnknown;
+  if (strcmp(s, "left") == 0) return WeatherPrecipAlign::kLeft;
+  if (strcmp(s, "center") == 0) return WeatherPrecipAlign::kCenter;
+  if (strcmp(s, "right") == 0) return WeatherPrecipAlign::kRight;
+  return WeatherPrecipAlign::kUnknown;
+}
+inline const char* to_string(WeatherPrecipAlign v) {
+  switch (v) {
+    case WeatherPrecipAlign::kLeft: return "left";
+    case WeatherPrecipAlign::kCenter: return "center";
+    case WeatherPrecipAlign::kRight: return "right";
+    case WeatherPrecipAlign::kUnknown: return "unknown";
+  }
+  return "unknown";
+}
+inline void parse(JsonVariantConst v, WeatherPrecipAlign& out) {
+  if (v.is<const char*>()) out = weather_precip_align_from(v.as<const char*>());
+}
+
+struct WeatherPrecipProps {
+  int32_t chance = {};  // Percent
+  Font font = Font::kTiny;
+  uint16_t color = theme::kAccent;
+  uint16_t drop_color = theme::kAccent;
+  WeatherPrecipAlign align = WeatherPrecipAlign::kCenter;
+};
+
+void draw_weather_precip(Canvas& canvas, const Rect& area, const WeatherPrecipProps& props, const Frame& frame);
+constexpr ComponentInfo kWeatherPrecipInfo = {"weather.precip", 1, {false, false, false}};
+
 // ---- weather.icon@1: The icon for a weather condition, sun or moon by is_day, animated or still ----
 
 enum class WeatherIconCondition : uint8_t { kClear, kMostlyClear, kPartlyCloudy, kCloudy, kFog, kDrizzle, kRain, kHeavyRain, kFreezingRain, kSnow, kHeavySnow, kThunderstorm };
@@ -381,6 +474,8 @@ struct ClockDigitalProps {
   Font min_font = {};
   bool has_min_font = false;
   uint16_t color = theme::kTextPrimary;
+  uint16_t ampm_color = {};  // Null uses color
+  bool has_ampm_color = false;
   ClockDigitalAlign align = ClockDigitalAlign::kCenter;
 };
 
@@ -395,7 +490,9 @@ struct ClockAnalogProps {
   bool second_hand = false;
   uint16_t face_color = theme::kClockFace;
   uint16_t tick_color = theme::kClockTicks;
-  uint16_t hand_color = theme::kClockHands;
+  uint16_t rim_color = theme::kClockRim;
+  uint16_t hour_color = theme::kClockHour;
+  uint16_t minute_color = theme::kClockMinute;
   uint16_t second_color = theme::kClockSecond;
 };
 

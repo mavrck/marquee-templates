@@ -648,16 +648,55 @@ class Painter:
             color = temperature_color(self.theme, p["value"], p["unit"] == "C")
         font.draw(self.canvas, x, top, text, color, clip)
         if has:
+            self.degree_mark(font, x + font.width(text), top, color, clip)
+
+    def degree_mark(self, font, x: int, top: int, color: str, clip: Rect) -> None:
+        s = Shapes(self.canvas, clip)
+        if font.cap_height < 9:
+            for dx, dy in ((1, 0), (0, 1), (2, 1), (1, 2)):
+                s.plot(x + dx, top + dy, color)
+        else:
+            r = 3 if font.cap_height >= 20 else 2
+            s.circle(x + r + 1, top + r + 1, r, color)
+            if r == 3:
+                s.circle(x + r + 1, top + r + 1, r - 1, color)
+
+    def temperature_high_low(self, area: Rect, p: dict[str, Any], f: Moment) -> None:
+        font = self.fonts[p["font"]]
+        high, low = p["high"], p["low"]
+        high_color = p["color"]
+        if high is not None and p["colored"]:
+            high_color = temperature_color(self.theme, high, p["unit"] == "C")
+        parts = [(high, high_color), (low, p["low_color"])]
+
+        def width(marks: bool) -> int:
+            return p["gap"] + sum(font.width("--" if v is None else str(v))
+                                  + (degree_width(font) if marks and v is not None else 0) for v, _ in parts)
+
+        marks = width(True) <= area.w
+        x = self.aligned(area, width(marks), p["align"])
+        top = self.line_top(area, font)
+        clip = area.intersect(f.clip)
+        for v, color in parts:
+            text = "--" if v is None else str(v)
+            font.draw(self.canvas, x, top, text, color, clip)
             x += font.width(text)
-            s = Shapes(self.canvas, clip)
-            if font.cap_height < 9:
-                for dx, dy in ((1, 0), (0, 1), (2, 1), (1, 2)):
-                    s.plot(x + dx, top + dy, color)
-            else:
-                r = 3 if font.cap_height >= 20 else 2
-                s.circle(x + r + 1, top + r + 1, r, color)
-                if r == 3:
-                    s.circle(x + r + 1, top + r + 1, r - 1, color)
+            if marks and v is not None:
+                self.degree_mark(font, x, top, color, clip)
+                x += degree_width(font)
+            x += p["gap"]
+
+    def weather_precip(self, area: Rect, p: dict[str, Any], f: Moment) -> None:
+        font = self.fonts[p["font"]]
+        text = f"{p['chance']}%"
+        x = self.aligned(area, 5 + 2 + font.width(text), p["align"])
+        top = self.line_top(area, font)
+        clip = area.intersect(f.clip)
+        s = Shapes(self.canvas, clip)
+        drop_top = top + (font.cap_height - 7) // 2
+        for i, w in enumerate((1, 1, 3, 3, 5, 5, 3)):
+            s.hline(x + (5 - w) // 2, drop_top + i, w, p["drop_color"])
+        font.draw(self.canvas, x + 5 + 2, top, text, p["color"], clip)
 
     # Clocks
 
@@ -678,24 +717,27 @@ class Painter:
         tiny = self.fonts[self.roles[0]]
         roles = self.candidates(p["font"], p.get("min_font"))
 
-        def width(role: str) -> int:
+        def width(role: str, time_text: str = text, ampm_text: str = ampm) -> int:
             gap = 0 if self.fonts[role].builtin else 1
-            return self.fonts[role].width(text) + (gap + tiny.width(ampm) if ampm else 0)
+            return self.fonts[role].width(time_text) + (gap + tiny.width(ampm_text) if ampm_text else 0)
 
-        role = next((r for r in roles if self.fits_height(self.fonts[r], area.h) and width(r) <= area.w), roles[-1])
+        widest = ("00:00:00" if p["seconds"] else "00:00", "AM" if p["ampm"] and not p["h24"] else "")
+        role = next((r for r in roles if self.fits_height(self.fonts[r], area.h) and width(r, *widest) <= area.w), roles[-1])
         font = self.fonts[role]
         x = self.aligned(area, width(role), p["align"])
         top = self.line_top(area, font)
         clip = area.intersect(f.clip)
         font.draw(self.canvas, x, top, text, p["color"], clip)
         if ampm:
-            tiny.draw(self.canvas, x + font.width(text) + (0 if font.builtin else 1), top, ampm, p["color"], clip)
+            tiny.draw(self.canvas, x + font.width(text) + (0 if font.builtin else 1), top, ampm,
+                      p.get("ampm_color") or p["color"], clip)
 
     def clock_analog(self, area: Rect, p: dict[str, Any], f: Moment) -> None:
         s = Shapes(self.canvas, area.intersect(f.clip))
         r = (min(area.w, area.h) - 1) // 2
         cx, cy = area.x + (area.w - 1) // 2, area.y + (area.h - 1) // 2
         s.fill_circle(cx, cy, r, p["face_color"])
+        s.circle(cx, cy, r, p["rim_color"])
         for i in range(12):
             a = i * 64 // 3
             inner = r - 3 if i % 3 == 0 else r - 2
@@ -705,14 +747,19 @@ class Painter:
         if tm is None:
             return
 
-        def hand(length: int, a: int, color: str) -> None:
-            s.line(cx, cy, cx + rdiv(length * isin(a), 1024), cy - rdiv(length * icos(a), 1024), color)
+        def hand(length: int, a: int, color: str, before: int, after: int) -> None:
+            dx, dy = rdiv(length * isin(a), 1024), -rdiv(length * icos(a), 1024)
+            steep = abs(dy) > abs(dx)
+            for i in range(-before, after + 1):
+                x, y = cx + (i if steep else 0), cy + (0 if steep else i)
+                s.line(x, y, x + dx, y + dy, color)
 
-        hand(r * 5 // 10, ((tm.tm_hour % 12) * 60 + tm.tm_min) * 256 // 720, p["hand_color"])
-        hand(r * 8 // 10, (tm.tm_min * 60 + tm.tm_sec) * 256 // 3600, p["hand_color"])
+        big = 1 if r >= 16 else 0
+        hand(r * 8 // 10, (tm.tm_min * 60 + tm.tm_sec) * 256 // 3600, p["minute_color"], 0, big)
+        hand(r * 5 // 10, ((tm.tm_hour % 12) * 60 + tm.tm_min) * 256 // 720, p["hour_color"], big, 1)
         if p["second_hand"]:
-            hand(r * 9 // 10, tm.tm_sec * 256 // 60, p["second_color"])
-        s.plot(cx, cy, p["hand_color"])
+            hand(r * 9 // 10, tm.tm_sec * 256 // 60, p["second_color"], 0, 0)
+        s.fill_circle(cx, cy, 1 + big, p["hour_color"])
 
     # Pictures
 

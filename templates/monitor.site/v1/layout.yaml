@@ -1,15 +1,15 @@
-# Up to eight websites: a status dot, the name, and the last response time (or DOWN).
+# Up to eight websites: a status dot, the name, and UP or DOWN (or, with response times on,
+# how long the last check took).
 #
-# A row per site, as large as the number of sites allows (two to four panels in a row,
-# or a square):
+# A row per site, all in the small font so names of any length look the same. Three or four panels in a row:
 #
 #   +-----------------------------------------------------------------+
-#   | o Website                                                182 ms |
-#   | o Shop                                                     DOWN |
-#   | o Status page                                                -- |
+#   |  (O)   Website                                           182 ms |  or UP, in green
+#   |  (O)   Shop                                                DOWN |  red
+#   |  (O)   Status page                                           -- |
 #   +-----------------------------------------------------------------+
 #
-# One panel: dots and names only.
+# Two panels, or a square: the same, closer together. One panel: dots and names only.
 
 schema: 1
 template: monitor.site@1
@@ -22,16 +22,16 @@ root:
     each:
       padding: [0, 3]
       row:
-        - size: 9
-          padding: [0, 2, 0, 1]
+        - size: 20
+          padding: [0, 8, 0, 1]
           status.dot:
             status: $item.status
         - text.scroll:
             text: $item.name
-            font: small
+            font: tiny
             mode: overflow
             align: left
-        - size: 40
+        - size: 66
           choose:
             - when: item.status == down
               text.label:
@@ -43,8 +43,12 @@ root:
                 text: '{item.response_ms} ms'
                 align: right
                 color: $theme.text.muted
-            - when: item.status == unknown
+            - when: item.status == up
               text.label:
+                text: UP
+                align: right
+                color: $theme.status.up
+            - text.label:
                 text: '--'
                 align: right
                 color: $theme.text.muted
@@ -58,9 +62,49 @@ variants:
         direction: column
         each:
           row:
-            - size: 8
-              padding: [0, 1, 0, 1]
+            - size: 10
+              padding: [0, 2, 0, 1]
               status.dot:
                 status: $item.status
             - text.label:
                 text: $item.name
+
+  - name: Two panels, or a square
+    match: { max_width: 128 }
+    root:
+      repeat:
+        items: $content.sites
+        direction: column
+        each:
+          padding: [0, 2]
+          row:
+            - size: 14
+              padding: [0, 5, 0, 0]
+              status.dot:
+                status: $item.status
+            - text.scroll:
+                text: $item.name
+                font: tiny
+                mode: overflow
+                align: left
+            - size: 44
+              choose:
+                - when: item.status == down
+                  text.label:
+                    text: DOWN
+                    align: right
+                    color: $theme.status.down
+                - when: [item.status == up, settings.show_response_time]
+                  text.label:
+                    text: '{item.response_ms} ms'
+                    align: right
+                    color: $theme.text.muted
+                - when: item.status == up
+                  text.label:
+                    text: UP
+                    align: right
+                    color: $theme.status.up
+                - text.label:
+                    text: '--'
+                    align: right
+                    color: $theme.text.muted
