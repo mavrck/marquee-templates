@@ -169,6 +169,7 @@ repeat:
         text.label: { text: '{item.precip_chance}%' }       # a format: values in braces, -- for null
 ```
 
+A list's `.count` is how many it holds, for conditions such as `content.cities.count >= 4`.
 A keyed list is looked up with brackets: `$content.sources[item.source].logo`. When there's
 no such entry, the input keeps its default (and a condition on it doesn't hold). Color
 inputs can name a theme color, `$theme.text.muted`, which every theme must have. Formats

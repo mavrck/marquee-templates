@@ -106,6 +106,26 @@ components:
       align: { type: enum, values: [left, center], default: center, note: Where text that fits sits in overflow mode }
     behavior: { animates: true, frame_synced: true }
 
+  text.scroll_up:
+    version: 1
+    summary: Word-wrapped text that scrolls up when it doesn't fit, so all of it is seen
+    note: >-
+      Wrapped as text.wrap does. In the largest font from font to min_font whose lines fit
+      the height, it's centered and still. Otherwise, in min_font, it starts at the top,
+      waits hold_ms, then moves up speed_px_s pixels a second (from frame.elapsed_ms:
+      offset = clamp((elapsed_ms - hold_ms) * speed_px_s / 1000, 0, height - area.h))
+      and stops when its last line reaches the bottom.
+    size: { min: [32, 16] }
+    inputs:
+      text: { type: string, required: true }
+      font: { type: font, default: tiny, note: Tried first }
+      min_font: { type: font, default: tiny }
+      speed_px_s: { type: int, default: 6, range: [1, 60] }
+      hold_ms: { type: int, default: 2500, range: [0, 30000] }
+      color: { type: color, theme: text.primary }
+      align: { type: enum, values: [left, center], default: left }
+    behavior: { animates: true, frame_synced: true }
+
   text.pair:
     version: 1
     summary: 'A label and its value on one line ("Wind E 4mph"), the label muted'

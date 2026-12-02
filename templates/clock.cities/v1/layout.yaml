@@ -8,8 +8,8 @@
 #   |    9:42 PM     |    2:42 AM     |    6:42 AM     |   11:42 AM     |   or an analog face
 #   +----------------+----------------+----------------+----------------+
 #
-# Two panels: a 2 x 2 grid. One panel: one city at a time, 4 s each. Square: a 2 x 2 grid
-# of panel-sized cities.
+# Two panels, and four cities on three: a 2 x 2 grid, so names have room. One panel: one
+# city at a time, 4 s each. Square: a 2 x 2 grid of panel-sized cities.
 
 schema: 1
 template: clock.cities@1
@@ -63,7 +63,7 @@ variants:
   - name: Two panels
     match: { max_width: 128, max_height: 64 }
     root:
-      repeat:
+      repeat: &grid
         items: $content.cities
         columns: 2
         each:
@@ -97,6 +97,16 @@ variants:
                     font: medium
                     min_font: tiny
                     ampm_color: $theme.clock.ticks
+
+  - name: Three panels
+    match: { max_width: 192, max_height: 64 }
+    root:
+      choose:
+        - when: content.cities.count >= 4    # four in a row leaves 48 px a name
+          repeat: *grid
+        - repeat:
+            items: $content.cities
+            each: *city
 
   - name: Square
     match: { min_height: 128 }

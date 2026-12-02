@@ -325,6 +325,8 @@ class Evaluator:
             if key:
                 k = self.lookup(key, item)
                 value = value.get(k) if isinstance(value, dict) else None
+            elif fname == "count" and isinstance(value, list):
+                value = len(value)     # how many a list holds, as layout.py compiles it
             else:
                 value = value.get(fname) if isinstance(value, dict) else None
         return value
@@ -601,6 +603,29 @@ class Painter:
                 break
         pitch = font.cap_height + font.descent + self.LINE_GAP
         top = area.y + (area.h - height) // 2 if fits else area.y
+        clip = area.intersect(f.clip)
+        for i, line in enumerate(lines):
+            row = Rect(area.x, top + i * pitch, area.w, font.cap_height + font.descent)
+            self.line(row, line, font, p["color"], p["align"], clip)
+
+    def text_scroll_up(self, area: Rect, p: dict[str, Any], f: Moment) -> None:
+        text = p["text"] or ""
+        roles = self.candidates(p["font"], p["min_font"])
+        fits = False
+        for role in roles:
+            font = self.fonts[role]
+            lines = wrap(text, font, area.w)
+            height = len(lines) * (font.cap_height + font.descent) + (len(lines) - 1) * self.LINE_GAP
+            fits = height <= area.h and all(font.width(line) <= area.w for line in lines)
+            if fits:
+                break
+        pitch = font.cap_height + font.descent + self.LINE_GAP
+        if fits:
+            top = area.y + (area.h - height) // 2
+        else:
+            # From the top: wait, then move up until the last line reaches the bottom.
+            moved = max(0, f.elapsed_ms - p["hold_ms"]) * p["speed_px_s"] // 1000
+            top = area.y - min(moved, max(0, height - area.h))
         clip = area.intersect(f.clip)
         for i, line in enumerate(lines):
             row = Rect(area.x, top + i * pitch, area.w, font.cap_height + font.descent)

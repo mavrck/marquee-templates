@@ -36,9 +36,12 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
             draw_status_dot(canvas, r6, p, frame);
           }
           {
-            TextLabelProps p;
+            TextScrollProps p;
             p.text = item.name;
-            draw_text_label(canvas, r4[1], p, frame);
+            p.font = Font::kTiny;
+            p.mode = TextScrollMode::kOverflow;
+            p.align = TextScrollAlign::kLeft;
+            draw_text_scroll(canvas, r4[1], p, frame);
           }
         }
       }

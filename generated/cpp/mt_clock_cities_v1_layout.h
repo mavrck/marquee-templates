@@ -184,7 +184,167 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
     }
     return;
   }
-  // variants[2].root: Square
+  // variants[2].root: Three panels
+  if (area.w <= 192 && area.h <= 64) {
+    {
+      bool chosen1 = false;
+      if (!chosen1 && (static_cast<int32_t>(c.cities_count) >= 4)) {
+        chosen1 = true;
+        uint8_t n2 = c.cities_count;
+        if (n2 > 4) n2 = 4;
+        for (uint8_t i3 = 0; i3 < n2; i3++) {
+          const auto& item = c.cities[i3];
+          (void)item;
+          const Rect r4 = cell(area, i3, n2, 2, true, 0);
+          {
+            bool chosen5 = false;
+            if (!chosen5 && (strcmp(to_string(s.style), "analog") == 0)) {
+              chosen5 = true;
+              static constexpr Size sizes7[] = {{SizeKind::kPx, 28}, {SizeKind::kFill, 1}};
+              Rect r6[2];
+              split(r4, true, 0, sizes7, 2, r6);
+              {
+                const Rect r8 = inset(r6[0], 2, 0, 2, 2);
+                ClockAnalogProps p;
+                p.tz = item.has_timezone_posix ? item.timezone_posix : nullptr;
+                p.utc_offset_s = item.utc_offset_s;
+                draw_clock_analog(canvas, r8, p, frame);
+              }
+              {
+                const Rect r9 = inset(r6[1], 3, 1, 3, 3);
+                static constexpr Size sizes11[] = {{SizeKind::kPx, 12}, {SizeKind::kFill, 1}};
+                Rect r10[2];
+                split(r9, false, 0, sizes11, 2, r10);
+                {
+                  TextScrollProps p;
+                  p.text = item.name;
+                  p.font = Font::kTiny;
+                  p.color = theme::kAccent;
+                  p.mode = TextScrollMode::kOverflow;
+                  p.align = TextScrollAlign::kLeft;
+                  draw_text_scroll(canvas, r10[0], p, frame);
+                }
+                {
+                  ClockDigitalProps p;
+                  p.tz = item.has_timezone_posix ? item.timezone_posix : nullptr;
+                  p.utc_offset_s = item.utc_offset_s;
+                  p.h24 = frame.clock_24h;
+                  p.ampm = false;
+                  p.font = Font::kTiny;
+                  p.align = ClockDigitalAlign::kLeft;
+                  draw_clock_digital(canvas, r10[1], p, frame);
+                }
+              }
+            }
+            if (!chosen5) {
+              chosen5 = true;
+              static constexpr Size sizes13[] = {{SizeKind::kPx, 11}, {SizeKind::kFill, 1}};
+              Rect r12[2];
+              split(r4, false, 0, sizes13, 2, r12);
+              {
+                const Rect r14 = inset(r12[0], 2, 1, 0, 1);
+                TextScrollProps p;
+                p.text = item.name;
+                p.font = Font::kTiny;
+                p.color = theme::kAccent;
+                p.mode = TextScrollMode::kOverflow;
+                p.align = TextScrollAlign::kCenter;
+                draw_text_scroll(canvas, r14, p, frame);
+              }
+              {
+                ClockDigitalProps p;
+                p.tz = item.has_timezone_posix ? item.timezone_posix : nullptr;
+                p.utc_offset_s = item.utc_offset_s;
+                p.h24 = frame.clock_24h;
+                p.font = Font::kMedium;
+                p.min_font = Font::kTiny;
+                p.has_min_font = true;
+                p.ampm_color = theme::kClockTicks;
+                p.has_ampm_color = true;
+                draw_clock_digital(canvas, r12[1], p, frame);
+              }
+            }
+            (void)chosen5;
+          }
+        }
+      }
+      if (!chosen1) {
+        chosen1 = true;
+        uint8_t n15 = c.cities_count;
+        if (n15 > 4) n15 = 4;
+        for (uint8_t i16 = 0; i16 < n15; i16++) {
+          const auto& item = c.cities[i16];
+          (void)item;
+          const Rect r17 = cell(area, i16, n15, 0, true, 0);
+          {
+            bool chosen18 = false;
+            if (!chosen18 && (strcmp(to_string(s.style), "analog") == 0)) {
+              chosen18 = true;
+              static constexpr Size sizes20[] = {{SizeKind::kPx, 12}, {SizeKind::kFill, 1}};
+              Rect r19[2];
+              split(r17, false, 0, sizes20, 2, r19);
+              {
+                const Rect r21 = inset(r19[0], 3, 1, 0, 1);
+                TextScrollProps p;
+                p.text = item.name;
+                p.font = Font::kTiny;
+                p.color = theme::kAccent;
+                p.mode = TextScrollMode::kOverflow;
+                p.align = TextScrollAlign::kCenter;
+                draw_text_scroll(canvas, r21, p, frame);
+              }
+              {
+                const Rect r22 = inset(r19[1], 2, 0, 2, 0);
+                ClockAnalogProps p;
+                p.tz = item.has_timezone_posix ? item.timezone_posix : nullptr;
+                p.utc_offset_s = item.utc_offset_s;
+                draw_clock_analog(canvas, r22, p, frame);
+              }
+            }
+            if (!chosen18) {
+              chosen18 = true;
+              static constexpr Size sizes24[] = {{SizeKind::kPx, 19}, {SizeKind::kPx, 4}, {SizeKind::kFill, 1}};
+              Rect r23[3];
+              split(r17, false, 0, sizes24, 3, r23);
+              {
+                const Rect r25 = inset(r23[0], 10, 1, 0, 1);
+                TextScrollProps p;
+                p.text = item.name;
+                p.font = Font::kTiny;
+                p.color = theme::kAccent;
+                p.mode = TextScrollMode::kOverflow;
+                p.align = TextScrollAlign::kCenter;
+                draw_text_scroll(canvas, r25, p, frame);
+              }
+              {
+                const Rect r26 = inset(r23[1], 2, 16, 1, 16);
+                BarColorProps p;
+                p.color = theme::kClockRim;
+                draw_bar_color(canvas, r26, p, frame);
+              }
+              {
+                const Rect r27 = inset(r23[2], 2, 2, 9, 2);
+                ClockDigitalProps p;
+                p.tz = item.has_timezone_posix ? item.timezone_posix : nullptr;
+                p.utc_offset_s = item.utc_offset_s;
+                p.h24 = frame.clock_24h;
+                p.font = Font::kXlarge;
+                p.min_font = Font::kTiny;
+                p.has_min_font = true;
+                p.ampm_color = theme::kClockTicks;
+                p.has_ampm_color = true;
+                draw_clock_digital(canvas, r27, p, frame);
+              }
+            }
+            (void)chosen18;
+          }
+        }
+      }
+      (void)chosen1;
+    }
+    return;
+  }
+  // variants[3].root: Square
   if (area.h >= 128) {
     {
       uint8_t n1 = c.cities_count;

@@ -2696,6 +2696,10 @@
       "version": 1,
       "summary": "Text scrolling right to left, starting again once its end has passed the left edge"
     },
+    "text.scroll_up": {
+      "version": 1,
+      "summary": "Word-wrapped text that scrolls up when it doesn't fit, so all of it is seen"
+    },
     "text.pair": {
       "version": 1,
       "summary": "A label and its value on one line (\"Wind E 4mph\"), the label muted"

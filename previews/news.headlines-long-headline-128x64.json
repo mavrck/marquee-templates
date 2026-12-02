@@ -1,0 +1,150 @@
+{
+  "template": "news.headlines@1",
+  "example": "long-headline",
+  "size": [
+    128,
+    64
+  ],
+  "theme": "default",
+  "elapsed_ms": 6000,
+  "now": 1795833725,
+  "screen": {
+    "clock_24h": false,
+    "timezone_posix": "EST5EDT,M3.2.0,M11.1.0"
+  },
+  "content": {
+    "sources": {
+      "nws_6vr3d7": {
+        "name": "Ars Technica",
+        "accent": "#FF5A23",
+        "logo": {
+          "id": "9c1e04a7d2b35f60",
+          "url": "/api/v1/assets/9c1e04a7d2b35f60",
+          "format": "rgb565le",
+          "width": 40,
+          "height": 40,
+          "hash": "9c1e04a7d2b35f60"
+        }
+      },
+      "nws_k2m8xq": {
+        "name": "CBS News",
+        "accent": "#5AA0FF",
+        "logo": null
+      }
+    },
+    "headlines": [
+      {
+        "id": "748d9c2b36",
+        "source": "nws_6vr3d7",
+        "title": "City council approves a new downtown transit plan after months of debate over bus lanes, parking and the cost of building a streetcar line",
+        "published_at": 1795833000,
+        "position": {
+          "index": 3,
+          "total": 5
+        },
+        "display_s": 15
+      },
+      {
+        "id": "1fcbdc52a8",
+        "source": "nws_6vr3d7",
+        "title": "Google ships a smaller Pixel",
+        "published_at": 1795829520,
+        "position": {
+          "index": 4,
+          "total": 5
+        },
+        "display_s": 12
+      },
+      {
+        "id": "a155be124b",
+        "source": "nws_k2m8xq",
+        "title": "Storms expected across the Midwest through the weekend",
+        "published_at": null,
+        "position": {
+          "index": 1,
+          "total": 5
+        },
+        "display_s": 15
+      }
+    ]
+  },
+  "settings": {},
+  "assets": {
+    "9c1e04a7d2b35f60": {
+      "width": 40,
+      "height": 40,
+      "rgb565le": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADE+sT6xPrE+sT6Vf5V/lX+Vf5V/lX+Vf5V/sT6xPrE+sT6xPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADE+sT6xPpV/lX+Vf5V/lX+Vf5V/lX+Vf5V/lX+Vf5V/lX+xPrE+sT6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxPrE+sT6Vf5V/lX+xPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6Vf5V/lX+xPrE+sT6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxPrE+lX+Vf5V/sT6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6Vf5V/lX+xPrE+gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxPrE+lX+Vf5V/sT6xPrE+sT6xPrE+sT6///////////E+sT6xPrE+sT6xPrE+lX+Vf5V/sT6xPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxPrE+lX+Vf7E+sT6xPrE+sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+sT6xPrE+lX+Vf7E+sT6AAAAAAAAAAAAAAAAAAAAAAAAxPrE+lX+Vf7E+sT6xPrE+sT6xPrE+sT6xPrE+v//////////xPrE+sT6xPrE+sT6xPrE+sT6xPpV/lX+xPrE+gAAAAAAAAAAAAAAAAAAAADE+lX+Vf7E+sT6xPrE+sT6xPrE+sT6xPrE+sT6///////////E+sT6xPrE+sT6xPrE+sT6xPrE+sT6Vf5V/sT6AAAAAAAAAAAAAAAAAADE+sT6Vf5V/sT6xPrE+sT6xPrE+sT6///////////E+sT6xPrE+v//////////xPrE+sT6xPrE+sT6xPpV/lX+xPrE+gAAAAAAAAAAAADE+sT6Vf5V/sT6xPrE+sT6xPrE+sT6xPr//////////8T6xPrE+sT6///////////E+sT6xPrE+sT6xPrE+sT6Vf5V/sT6xPoAAAAAAAAAAMT6xPpV/sT6xPrE+sT6xPrE+sT6xPrE+v//////////xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+sT6xPrE+lX+xPrE+gAAAAAAAAAAxPpV/lX+xPrE+sT6xPrE+sT6xPrE+sT6///////////E+sT6xPrE+v//////////xPrE+sT6xPrE+sT6xPrE+sT6Vf5V/sT6AAAAAAAAxPrE+lX+xPrE+sT6xPrE+sT6///////////E+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+lX+xPrE+gAAAADE+sT6Vf7E+sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+v//////////xPrE+sT6xPrE+sT6Vf7E+sT6AAAAAMT6Vf5V/sT6xPrE+sT6xPrE+v//////////xPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6///////////E+sT6xPrE+sT6xPpV/lX+xPoAAAAAxPpV/lX+xPrE+sT6xPrE+sT6///////////E+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+lX+Vf7E+gAAAADE+lX+Vf7E+sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+v//////////xPrE+sT6xPrE+sT6Vf5V/sT6AAAAAMT6Vf5V/sT6xPrE+sT6xPrE+v//////////xPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6///////////E+sT6xPrE+sT6xPpV/lX+xPoAAAAAxPpV/lX+xPrE+sT6xPrE+sT6///////////E+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+lX+Vf7E+gAAAADE+lX+Vf7E+sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+v//////////xPrE+sT6xPrE+sT6Vf5V/sT6AAAAAMT6Vf5V/sT6xPrE+sT6xPrE+v/////////////////////////////////////////////////////E+sT6xPrE+sT6xPpV/lX+xPoAAAAAxPpV/lX+xPrE+sT6xPrE+sT6/////////////////////////////////////////////////////8T6xPrE+sT6xPrE+lX+Vf7E+gAAAADE+sT6Vf7E+sT6xPrE+sT6xPr/////////////////////////////////////////////////////xPrE+sT6xPrE+sT6Vf7E+sT6AAAAAMT6xPpV/sT6xPrE+sT6xPrE+v/////////////////////////////////////////////////////E+sT6xPrE+sT6xPpV/sT6xPoAAAAAAADE+lX+Vf7E+sT6xPrE+sT6///////////E+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPpV/lX+xPoAAAAAAAAAAMT6xPpV/sT6xPrE+sT6xPr//////////8T6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+v//////////xPrE+sT6xPrE+lX+xPrE+gAAAAAAAAAAxPrE+lX+Vf7E+sT6xPrE+v//////////xPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6///////////E+sT6xPrE+lX+Vf7E+sT6AAAAAAAAAAAAAMT6xPpV/lX+xPrE+sT6///////////E+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPr//////////8T6xPrE+lX+Vf7E+sT6AAAAAAAAAAAAAAAAAADE+lX+Vf7E+sT6xPr//////////8T6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+v//////////xPrE+sT6Vf5V/sT6AAAAAAAAAAAAAAAAAAAAAMT6xPpV/lX+xPrE+v//////////xPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6///////////E+sT6Vf5V/sT6xPoAAAAAAAAAAAAAAAAAAAAAAADE+sT6Vf5V/sT6///////////E+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPr//////////8T6Vf5V/sT6xPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxPrE+lX+Vf7//////////8T6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+v//////////Vf5V/sT6xPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMT6xPpV/lX+Vf7E+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPrE+lX+Vf5V/sT6xPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADE+sT6xPpV/lX+Vf7E+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPpV/lX+Vf7E+sT6xPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADE+sT6xPpV/lX+Vf5V/lX+Vf5V/lX+Vf5V/lX+Vf5V/lX+xPrE+sT6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxPrE+sT6xPrE+lX+Vf5V/lX+Vf5V/lX+Vf7E+sT6xPrE+sT6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADE+sT6xPrE+sT6xPrE+sT6xPrE+sT6xPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    }
+  },
+  "colors": {
+    "a": "#1C1E28",
+    "b": "#EBEEF5",
+    "c": "#FF5A23"
+  },
+  "rows": [
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "....bbb....b.....b...............................................b....bb........................................................",
+    "...b...b.........b.....................................................b........................................................",
+    "...b......bb...bbbbb.b...b........bbb...bbb..b...b.b.bb...bbb...bb.....b........................................................",
+    "...b.......b.....b...b...b.......b...b.b...b.b...b.bb..b.b...b...b.....b........................................................",
+    "...b.......b.....b....bbbb.......b.....b...b.b...b.b...b.b.......b.....b........................................................",
+    "...b...b...b.....b.b.....b.......b...b.b...b.b..bb.b...b.b...b...b.....b........................................................",
+    "....bbb...bbb.....b..b...b........bbb...bbb...bb.b.b...b..bbb...bbb...bbb.......................................................",
+    "......................bbb.......................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "....bb...b.bb..b.bb..b.bb...bbb..b...b..bbb...bbbb........bb.........b.bb...bbb..b...b..........................................",
+    "......b..bb..b.bb..b.bb..b.b...b.b...b.b...b.b..............b........bb..b.b...b.b...b..........................................",
+    "....bbb..bb..b.bb..b.b.....b...b.b...b.bbbbb..bbb.........bbb........b...b.bbbbb.b.b.b..........................................",
+    "...b..b..b.bb..b.bb..b.....b...b..b.b..b.........b.......b..b........b...b.b.....b.b.b..........................................",
+    "....bbbb.b.....b.....b......bbb....b....bbb..bbbb.........bbbb.......b...b..bbb...b.b...........................................",
+    ".........b.....b................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    ".......b.....................b.............................b.............................b.....b................................",
+    ".......b.....................b.............................b...................................b................................",
+    "....bb.b..bbb..b...b.b.bb..bbbbb..bbb..b...b.b.bb........bbbbb.b.bb...bb...b.bb...bbbb..bb...bbbbb..............................",
+    "...b..bb.b...b.b...b.bb..b...b...b...b.b...b.bb..b.........b...bb..b....b..bb..b.b.......b.....b................................",
+    "...b...b.b...b.b.b.b.b...b...b...b...b.b.b.b.b...b.........b...b......bbb..b...b..bbb....b.....b................................",
+    "...b..bb.b...b.b.b.b.b...b...b.b.b...b.b.b.b.b...b.........b.b.b.....b..b..b...b.....b...b.....b.b..............................",
+    "....bb.b..bbb...b.b..b...b....b...bbb...b.b..b...b..........b..b......bbbb.b...b.bbbb...bbb.....b...............................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "..........bb..............................b....b.........................................b...b..........................b.......",
+    "...........b.............................b.b...b.........................................b...b.........................b.b......",
+    "...b.bb....b....bb...b.bb.........bb.....b...bbbbb..bbb..b.bb........bb.b...bbb..b.bb..bbbbb.b.bb...bbbb........bbb....b........",
+    "...bb..b...b......b..bb..b..........b...bbb....b...b...b.bb..b.......b.b.b.b...b.bb..b...b...bb..b.b...........b...b..bbb.......",
+    "...bb..b...b....bbb..b...b........bbb....b.....b...bbbbb.b...........b.b.b.b...b.b...b...b...b...b..bbb........b...b...b........",
+    "...b.bb....b...b..b..b...b.......b..b....b.....b.b.b.....b...........b.b.b.b...b.b...b...b.b.b...b.....b.......b...b...b........",
+    "...b......bbb...bbbb.b...b........bbbb...b......b...bbb..b...........b.b.b..bbb..b...b....b..b...b.bbbb.........bbb....b........",
+    "...b............................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    ".......b.......b.............b.............................................b....................................................",
+    ".......b.......b.............b.............................................b....................................................",
+    "....bb.b..bbb..b.bb...bb...bbbbb..bbb.........bbb..b...b..bbb..b.bb........b.bb..b...b..bbbb....................................",
+    "...b..bb.b...b.bb..b....b....b...b...b.......b...b.b...b.b...b.bb..b.......bb..b.b...b.b........................................",
+    "...b...b.bbbbb.b...b..bbb....b...bbbbb.......b...b.b...b.bbbbb.b...........b...b.b...b..bbb.....................................",
+    "...b..bb.b.....bb..b.b..b....b.b.b...........b...b..b.b..b.....b...........bb..b.b..bb.....b....................................",
+    "....bb.b..bbb..b.bb...bbbb....b...bbb.........bbb....b....bbb..b...........b.bb...bb.b.bbbb.....................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "....bb.........................................................b.......b.....................................b..................",
+    ".....b.........................................................b.............................................b..................",
+    ".....b....bb...b.bb...bbb...bbbb.............b.bb...bb...b.bb..b..b...bb...b.bb...bbb.........bb...b.bb...bb.b..................",
+    ".....b......b..bb..b.b...b.b.................bb..b....b..bb..b.b.b.....b...bb..b.b..bb..........b..bb..b.b..bb..................",
+    ".....b....bbb..b...b.bbbbb..bbb....bb........bb..b..bbb..b.....bb......b...b...b.b..bb........bbb..b...b.b...b..................",
+    ".....b...b..b..b...b.b.........b...bb........b.bb..b..b..b.....b.b.....b...b...b..bb.b.......b..b..b...b.b..bb..................",
+    "....bbb...bbbb.b...b..bbb..bbbb....b.........b......bbbb.b.....b..b...bbb..b...b.....b........bbbb.b...b..bb.b..................",
+    "..................................b..........b....................................bbb...........................................",
+    "................................................................................................................................",
+    "................................................................................................................................",
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+}

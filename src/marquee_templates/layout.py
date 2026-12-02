@@ -213,8 +213,15 @@ class LayoutCompiler:
                 has = None
                 so_far += f"[{key}]"
                 continue
+            if isinstance(node, model.Array) and fname == "count":
+                expr = f"static_cast<int32_t>({expr}_count)"
+                node = model.Scalar(kind="int")
+                has = None
+                so_far += ".count"
+                continue
             if isinstance(node, (model.Array, model.Map)):
-                self.error(path, f"{text}: {so_far} is a list; use a repeat or sequence over it")
+                self.error(path, f"{text}: {so_far} is a list; use a repeat or sequence over it, "
+                                 f"or {so_far}.count for how many it holds")
                 return None
             if not isinstance(node, model.Object):
                 self.error(path, f"{text}: {so_far} has no fields")

@@ -196,6 +196,12 @@ def test_conditions_compare_with_other_values_and_combine():
     assert "can't compare a number with" in errors(FORECAST, {"when": "settings.precip_min_pct > settings.highlight_today", "bar.color": {}})
 
 
+def test_conditions_can_count_a_list():
+    code = cpp(SITES, {"when": "content.sites.count >= 4", "bar.color": {}})
+    assert "if ((static_cast<int32_t>(c.sites_count) >= 4)) {" in code
+    assert "or content.sites.count for how many" in errors(SITES, {"when": "content.sites.name", "bar.color": {}})
+
+
 def test_choose_draws_the_first_child_that_holds():
     code = cpp(TODAY, {"choose": [{"when": "content.current.is_day", "bar.color": {}}, {"bar.color": {}}]})
     assert "bool chosen1 = false;" in code

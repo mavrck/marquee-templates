@@ -9,7 +9,7 @@
 #   |  (O)   Status page                                           -- |
 #   +-----------------------------------------------------------------+
 #
-# Two panels, or a square: the same, closer together. One panel: dots and names only.
+# Two panels, or a square: the same, closer together. One panel: dots and names only, long names scrolling.
 
 schema: 1
 template: monitor.site@1
@@ -66,8 +66,11 @@ variants:
               padding: [0, 2, 0, 1]
               status.dot:
                 status: $item.status
-            - text.label:
+            - text.scroll:
                 text: $item.name
+                font: tiny
+                mode: overflow
+                align: left
 
   - name: Two panels, or a square
     match: { max_width: 128 }

@@ -9,8 +9,8 @@
 namespace mt {
 namespace news_headlines_v1 {
 
-// Uses: bar.timer, image.asset, text.label, text.relative_time, text.wrap (and a sequence)
-constexpr Redraw kRedraw = {true, true, false};
+// Uses: bar.timer, image.asset, text.label, text.relative_time, text.scroll_up, text.wrap (and a sequence)
+constexpr Redraw kRedraw = {true, true, true};
 
 // Draws the template into area (the whole canvas, usually), choosing the layout for its size.
 inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Settings& s, const Frame& frame) {
@@ -28,46 +28,20 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
         (void)item;
         (void)frame;
         {
-          static constexpr Size sizes6[] = {{SizeKind::kPx, 9}, {SizeKind::kFill, 1}, {SizeKind::kPx, 2}};
-          Rect r5[3];
-          split(step_area4, false, 0, sizes6, 3, r5);
+          static constexpr Size sizes6[] = {{SizeKind::kFill, 1}, {SizeKind::kPx, 2}};
+          Rect r5[2];
+          split(step_area4, false, 0, sizes6, 2, r5);
           {
-            static constexpr Size sizes8[] = {{SizeKind::kPx, 22}, {SizeKind::kFill, 1}};
-            Rect r7[2];
-            split(r5[0], true, 0, sizes8, 2, r7);
-            if (s.show_position) {
-              TextBuf<24> text9;
-              text9.add_int(true, static_cast<int64_t>(item.position.index));
-              text9.add("/");
-              text9.add_int(true, static_cast<int64_t>(item.position.total));
-              TextLabelProps p;
-              p.text = text9.c_str();
-              p.color = theme::kTextMuted;
-              p.align = TextLabelAlign::kLeft;
-              draw_text_label(canvas, r7[0], p, frame);
-            }
-            if (s.show_age) {
-              TextRelativeTimeProps p;
-              p.has_at = item.has_published_at;
-              if (p.has_at) p.at = item.published_at;
-              if (find_entry(c.sources, c.sources_count, item.source) != nullptr) { p.color = find_entry(c.sources, c.sources_count, item.source)->value.accent; }
-              p.align = TextRelativeTimeAlign::kRight;
-              draw_text_relative_time(canvas, r7[1], p, frame);
-            }
-          }
-          {
-            const Rect r10 = inset(r5[1], 1, 1, 1, 1);
-            TextWrapProps p;
+            const Rect r7 = inset(r5[0], 1, 1, 1, 1);
+            TextScrollUpProps p;
             p.text = item.title;
-            p.font = Font::kTiny;
-            p.max_lines = 6;
-            draw_text_wrap(canvas, r10, p, frame);
+            draw_text_scroll_up(canvas, r7, p, frame);
           }
           if (s.timer_bar) {
             BarTimerProps p;
             p.duration_s = item.display_s;
             if (find_entry(c.sources, c.sources_count, item.source) != nullptr) { p.color = find_entry(c.sources, c.sources_count, item.source)->value.accent; }
-            draw_bar_timer(canvas, r5[2], p, frame);
+            draw_bar_timer(canvas, r5[1], p, frame);
           }
         }
       };
@@ -98,7 +72,65 @@ inline void draw(Canvas& canvas, const Rect& area, const Content& c, const Setti
     }
     return;
   }
-  // variants[1].root: Square
+  // variants[1].root: Two panels
+  if (area.w <= 128 && area.h <= 64) {
+    {
+      auto duration2 = [&](const auto& item) -> uint32_t {
+        (void)item;
+        const int64_t seconds = item.display_s;
+        return seconds > 0 ? static_cast<uint32_t>(seconds) * 1000u : 1000u;
+      };
+      auto each1 = [&](const auto& item, const Rect& step_area4, const Frame& frame) {
+        (void)item;
+        (void)frame;
+        {
+          static constexpr Size sizes6[] = {{SizeKind::kFill, 1}, {SizeKind::kPx, 2}};
+          Rect r5[2];
+          split(step_area4, false, 0, sizes6, 2, r5);
+          {
+            const Rect r7 = inset(r5[0], 2, 3, 2, 3);
+            TextWrapProps p;
+            p.text = item.title;
+            p.font = Font::kTiny;
+            p.max_lines = 6;
+            draw_text_wrap(canvas, r7, p, frame);
+          }
+          if (s.timer_bar) {
+            BarTimerProps p;
+            p.duration_s = item.display_s;
+            if (find_entry(c.sources, c.sources_count, item.source) != nullptr) { p.color = find_entry(c.sources, c.sources_count, item.source)->value.accent; }
+            draw_bar_timer(canvas, r5[1], p, frame);
+          }
+        }
+      };
+      const uint8_t step3_n = c.headlines_count;
+      if (step3_n > 0) {
+        const Step step3 = sequence_step(step3_n, frame.elapsed_ms, false, [&](uint8_t k) { return duration2(c.headlines[k]); });
+        const uint32_t step3_ms = static_cast<uint32_t>(s.slide_ms);
+        if (step3.has_previous && step3.elapsed_ms < step3_ms) {
+          // Sliding up: the old item leaves through the top as the new one comes in below.
+          const int32_t off = static_cast<int32_t>(static_cast<int64_t>(area.h) * step3.elapsed_ms / step3_ms);
+          Frame old_frame = frame;
+          old_frame.clip = intersect(frame.clip, area);
+          old_frame.elapsed_ms = step3.previous_elapsed_ms;
+          Frame new_frame = old_frame;
+          new_frame.elapsed_ms = step3.elapsed_ms;
+          Rect old_area = area;
+          old_area.y = static_cast<int16_t>(old_area.y - off);
+          Rect new_area = area;
+          new_area.y = static_cast<int16_t>(new_area.y + area.h - off);
+          each1(c.headlines[step3.previous], old_area, old_frame);
+          each1(c.headlines[step3.index], new_area, new_frame);
+        } else {
+          Frame step_frame = frame;
+          step_frame.elapsed_ms = step3.elapsed_ms;
+          each1(c.headlines[step3.index], area, step_frame);
+        }
+      }
+    }
+    return;
+  }
+  // variants[2].root: Square
   if (area.h >= 128) {
     {
       auto duration2 = [&](const auto& item) -> uint32_t {

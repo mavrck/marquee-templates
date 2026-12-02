@@ -72,6 +72,7 @@ namespace mt {
 TEXT_STUB(text_label, TextLabelProps)
 TEXT_STUB(text_wrap, TextWrapProps)
 TEXT_STUB(text_scroll, TextScrollProps)
+TEXT_STUB(text_scroll_up, TextScrollUpProps)
 void draw_bar_color(Canvas&, const Rect& area, const BarColorProps& p, const Frame&) {
   calls.push_back({"bar_color", area, "", p.color});
 }

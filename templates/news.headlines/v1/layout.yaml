@@ -10,8 +10,9 @@
 #   |=========== timer bar: fills while the headline shows ==========|  in the source's accent color
 #   +------------+---------------------------------------------------+
 #
-# A source without a logo shows its name instead. One panel: the position and age above
-# the headline. Square: the logo and source name above the headline.
+# A source without a logo shows its name instead. Two panels: the headline alone, full
+# width, over the timer bar. One panel: the same, scrolling up when it doesn't fit. Square:
+# the logo and source name above the headline.
 
 schema: 1
 template: news.headlines@1
@@ -71,14 +72,21 @@ variants:
         <<: *headlines
         each:
           column:
-            - size: 9
-              row:
-                - size: 22
-                  when: settings.show_position
-                  text.label: { <<: *position, align: left }
-                - when: settings.show_age
-                  text.relative_time: { <<: *age, align: right }
             - padding: [1, 1, 1, 1]
+              text.scroll_up:
+                text: $item.title
+            - size: 2
+              when: settings.timer_bar
+              bar.timer: *timer
+
+  - name: Two panels
+    match: { max_width: 128, max_height: 64 }
+    root:
+      sequence:
+        <<: *headlines
+        each:
+          column:
+            - padding: [2, 3, 2, 3]
               text.wrap: *title
             - size: 2
               when: settings.timer_bar

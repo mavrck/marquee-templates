@@ -156,6 +156,40 @@ struct TextScrollProps {
 void draw_text_scroll(Canvas& canvas, const Rect& area, const TextScrollProps& props, const Frame& frame);
 constexpr ComponentInfo kTextScrollInfo = {"text.scroll", 1, {false, true, true}};
 
+// ---- text.scroll_up@1: Word-wrapped text that scrolls up when it doesn't fit, so all of it is seen ----
+
+enum class TextScrollUpAlign : uint8_t { kLeft, kCenter, kUnknown };
+inline TextScrollUpAlign text_scroll_up_align_from(const char* s) {
+  if (s == nullptr) return TextScrollUpAlign::kUnknown;
+  if (strcmp(s, "left") == 0) return TextScrollUpAlign::kLeft;
+  if (strcmp(s, "center") == 0) return TextScrollUpAlign::kCenter;
+  return TextScrollUpAlign::kUnknown;
+}
+inline const char* to_string(TextScrollUpAlign v) {
+  switch (v) {
+    case TextScrollUpAlign::kLeft: return "left";
+    case TextScrollUpAlign::kCenter: return "center";
+    case TextScrollUpAlign::kUnknown: return "unknown";
+  }
+  return "unknown";
+}
+inline void parse(JsonVariantConst v, TextScrollUpAlign& out) {
+  if (v.is<const char*>()) out = text_scroll_up_align_from(v.as<const char*>());
+}
+
+struct TextScrollUpProps {
+  const char* text = nullptr;
+  Font font = Font::kTiny;  // Tried first
+  Font min_font = Font::kTiny;
+  int32_t speed_px_s = 6;
+  int32_t hold_ms = 2500;
+  uint16_t color = theme::kTextPrimary;
+  TextScrollUpAlign align = TextScrollUpAlign::kLeft;
+};
+
+void draw_text_scroll_up(Canvas& canvas, const Rect& area, const TextScrollUpProps& props, const Frame& frame);
+constexpr ComponentInfo kTextScrollUpInfo = {"text.scroll_up", 1, {false, true, true}};
+
 // ---- text.pair@1: A label and its value on one line ("Wind E 4mph"), the label muted ----
 
 enum class TextPairAlign : uint8_t { kLeft, kCenter, kRight, kUnknown };
